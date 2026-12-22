@@ -1,15 +1,12 @@
 // Ten duo stations around the centre of the stage: desk, two chairs, two monitors, and a lit
 // slot drawn into the stage floor. Each station powers up and highlights on its own.
 import * as THREE from 'three';
-import { DIM, rbox, at, merge, shadowMaterial, shadowPatch, spillMaterial } from '../arena.js';
+import { rbox, at, merge, shadowMaterial, shadowPatch, spillMaterial } from '../arena.js';
 import { gamingChair, gamingDeskSet, leatherGrain, TEAM_KITS, TEAM_KEYCAPS } from '../gear/esports.js';
 import { stripMaterial, fogUniforms } from '../materials.js';
 import { makeKeyboardTexture, drawChevrons, DISPLAY, MONO } from '../textures.js';
-import { TEAMS, TEAM_ANGLE } from './teams.js';
-
-export const DESK_R = 5.2;
-const SEATS = [-0.5, 0.4]; // local x of the two stations on a desk
-const CHAIR_Z = 1.05;
+import { TEAMS } from './teams.js';
+import { STATIONS, CHAIR_Z, SEATS } from './layout.js';
 
 function canvasTexture(w, h, draw) {
   const c = document.createElement('canvas');
@@ -161,6 +158,15 @@ export function buildDuoStage({ accent, accentCss, materials: M, detail = 1 }) {
     parts.keys.push(...shift(desk.K, x, 0.74, -0.08));
     parts.pad.push(...shift(desk.Pd, x, 0.74, -0.08));
   }
+  // Machined side returns and a folded lip give the light bars thickness.
+  for (const side of [-1,1]) {
+    parts.deskBody.push(at(rbox(0.064,0.535,0.57,0.012,1),side*0.926,0.422,-0.035));
+    parts.chairMetal.push(at(rbox(0.02,0.51,0.035,0.005,1),side*0.958,0.425,-0.303));
+    parts.plastic.push(at(new THREE.BoxGeometry(0.024,0.43,0.025),side*0.811,0.41,-0.048));
+    if (detail) for (let j=0;j<6;j++) {
+      parts.chairMetal.push(at(new THREE.BoxGeometry(0.003,0.009,0.185),side*0.959,0.385+j*0.024,-0.065));
+    }
+  }
   // the desk: a thinner top with a soft edge on steel T-legs, cable tray, front panel for the team plate
   parts.deskBody.push(at(rbox(2.0, 0.04, 0.74, 0.012), 0, 0.72, 0));
   parts.deskBody.push(at(rbox(1.86, 0.5, 0.04, 0.012), 0, 0.42, -0.31));
@@ -176,7 +182,7 @@ export function buildDuoStage({ accent, accentCss, materials: M, detail = 1 }) {
   const deskMat = M.metalDark;
   // bolsters and keycaps take each team's colour through the instance colour
   const grain = leatherGrain();
-  const panelMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.44, metalness: 0, clearcoat: 0.5, clearcoatRoughness: 0.3, envMapIntensity: 1, normalMap: grain, normalScale: new THREE.Vector2(0.35, 0.35) });
+  const panelMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.56, metalness: 0, clearcoat: 0.27, clearcoatRoughness: 0.3, envMapIntensity: 1, normalMap: grain, normalScale: new THREE.Vector2(0.35, 0.35) });
   const keycapMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5, metalness: 0.05, envMapIntensity: 0.7 });
   const instanced = [
     [parts.leather, M.chair], [parts.panels, panelMat], [parts.chairMetal, M.chairMetal], [parts.plastic, M.plastic],
@@ -202,7 +208,7 @@ export function buildDuoStage({ accent, accentCss, materials: M, detail = 1 }) {
   stripGeo.translate(0, 0.69, -0.376);
   // v2.2: white light bars up both ends of the desk front (the white
   // accents of a broadcast desk); they come on with the station
-  const edgeGeo = merge([-1, 1].map((sx) => { const g = new THREE.PlaneGeometry(0.024, 0.5); g.rotateY(Math.PI); g.translate(sx * 0.905, 0.42, -0.3312); return g; }));
+  const edgeGeo = merge([-1, 1].map((sx) => { const g = new THREE.PlaneGeometry(0.024, 0.5); g.rotateY(Math.PI); g.translate(sx * 0.905, 0.42, -0.334); return g; }));
   const plateGeo = new THREE.PlaneGeometry(0.72, 0.36);
   plateGeo.rotateY(Math.PI);
   plateGeo.translate(0, 0.42, -0.334);
@@ -214,17 +220,19 @@ export function buildDuoStage({ accent, accentCss, materials: M, detail = 1 }) {
   // light line puts a pool of light on the stage in front of it
   const shadowGeo = merge([
     shadowPatch(2.75, 1.5, 0, 0, 0),
-    ...SEATS.map((x) => shadowPatch(1.0, 1.0, x, 0, CHAIR_Z)),
+    ...SEATS.map((x) => shadowPatch(1.19, 1.09, x, 0, CHAIR_Z)),
+    ...SEATS.flatMap(x => Array.from({ length: 5 }, (_, k) => {
+      const a = 2*Math.PI*k/5 + 0.3;
+      return shadowPatch(0.19,0.16,x-0.335*Math.sin(a),0,CHAIR_Z-0.335*Math.cos(a));
+    })),
+    ...[-1,1].map(s => shadowPatch(0.24,1.0,s*0.86,0,0)),
   ]);
   const poolGeo = new THREE.PlaneGeometry(1.9, 0.95);
   poolGeo.rotateX(-Math.PI / 2);
   poolGeo.translate(0, 0.005, -0.38 - 0.475);
 
-  const m4 = new THREE.Matrix4();
   const pods = TEAMS.map((team, i) => {
-    const t = THREE.MathUtils.degToRad(TEAM_ANGLE[i]);
-    const pos = new THREE.Vector3(DESK_R * Math.sin(t), DIM.stageH, DESK_R * Math.cos(t));
-    m4.makeRotationY(t).setPosition(pos);
+    const { position: pos, angle: t, matrix: m4 } = STATIONS[i];
     instanced.forEach((im) => im.setMatrixAt(i, m4));
     const group = new THREE.Group();
     group.position.copy(pos);
@@ -278,7 +286,7 @@ export function buildDuoStage({ accent, accentCss, materials: M, detail = 1 }) {
       const booting = p.power > 0.02 && p.power < 0.98;
       const flick = booting && motion ? (Math.sin(time * 38 + p.i * 7) > 0.1 ? 1 : 0.45) : 1;
       p.screenMat.color.setScalar((0.04 + 1.25 * p.power + 0.7 * p.hot) * flick);
-      p.pipingMat.emissiveIntensity = 0.7 * p.power + 1.8 * p.hot;
+      p.pipingMat.emissiveIntensity = 0.44 * p.power + 1.15 * p.hot;
       p.stripMat.uniforms.uPower.value = p.power;
       p.stripMat.uniforms.uIntensity.value = 3.0 + 4.0 * p.hot;
       p.stripMat.uniforms.uTime.value = time;

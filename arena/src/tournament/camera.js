@@ -1,7 +1,7 @@
 // Camera shots for the tournament page. A shot is held in cylindrical coordinates around the
 // stage so that moving between shots always orbits the centre and never cuts through the trophy.
 import * as THREE from 'three';
-import { DESK_R } from './stage.js';
+import { DESK_R } from './layout.js';
 
 const shot = (th, r, y, look, fov, lift = 0) => ({ th, r, y, lx: look[0], ly: look[1], lz: look[2], fov, lift });
 
@@ -13,8 +13,16 @@ export function shots(aspect) {
     tall,
     gate: tall ? shot(0, 42, 10, [0, 5.2, 0], 58, 0.1) : shot(0, 28.5, 9.4, [0, 4.2, 0], 40, 0.12),
     stage: tall ? shot(0, 23, 18.5, [0, 1.2, 0], 56, 0.11) : shot(0, 15.9, 8.7, [0, 1.8, 0], wideFov, 0.012),
-    // behind a duo's chairs, looking across their screens at the trophy
-    team: (angle) => shot(angle, tall ? DESK_R + 8.4 : DESK_R + 5.9, tall ? 6.6 : 5.3, [Math.sin(angle) * 1.8, 2.1, Math.cos(angle) * 1.8], tall ? 56 : 42, tall ? 0.08 : 0.035),
+    // Slightly over the near shoulder. Keep the duo and the crown inside
+    // the same frame. Reserve space at the side or below for team controls.
+    team: (angle) => {
+      const x = tall ? -0.23 : -1.08;
+      const z = tall ? 3.7 : 3.2;
+      const sin = Math.sin(angle), cos = Math.cos(angle);
+      return shot(angle + (tall ? 0.044 : 0.136), DESK_R + (tall ? 6.2 : 5.35),
+        tall ? 3.48 : 3.13, [sin*z+cos*x, tall ? 1.67 : 2.21, cos*z-sin*x],
+        tall ? 59 : 48, tall ? 0.02 : 0.012);
+    },
     trophy: tall ? shot(0.5, 12.5, 4.0, [0, 3.0, 0], 52, 0.06) : shot(0.5, 10.2, 3.8, [0, 3.0, 0], 40, 0.065),
   };
 }

@@ -181,6 +181,28 @@ export function gamingChair({ detail = 1 } = {}) {
   // pillows: neck (below the slots) and lumbar
   back.L.push(mv(rb(0.22, 0.095, 0.07, 0.035, rs + 1), 0, 0.64, 0.068));
   back.L.push(mv(rb(0.28, 0.15, 0.075, 0.04, rs + 1), 0, 0.17, 0.07));
+  // The spectator camera looks at the back of the chair. A stitched spine,
+  // shoulder insets and recessed fasteners give that face a real construction.
+  const spine = mirroredShape([[0,0.05],[0.103,0.065],[0.072,0.29],[0.134,0.53],
+    [0.112,0.61],[0,0.64]], detail ? 20 : 12);
+  const pad = extrude(spine,0.018,0.008,detail);
+  back.L.push(mv(pad,0,0,-0.076));
+  for (const s of [-1,1]) {
+    back.A.push(seam([[s*0.09,0.083,-0.094],[s*0.065,0.28,-0.094],
+      [s*0.121,0.531,-0.094],[s*0.099,0.598,-0.094]],0.0024,detail));
+    back.Pn.push(seam([[s*0.188,0.09,-0.067],[s*0.16,0.32,-0.067],
+      [s*0.232,0.54,-0.067],[s*0.16,0.615,-0.067]],0.012,detail));
+    for (const y of [0.16,0.51]) {
+      back.P.push(mv(cyl(0.012,0.012,0.009,8),s*0.142,y,-0.067,Math.PI/2));
+    }
+    for (const y of [0.48,0.522]) {
+      back.A.push(mv(new THREE.BoxGeometry(0.081,0.016,0.005),s*0.036,y,-0.096,0,0,-s*0.49));
+    }
+    if (detail) {
+      // Roll the leather over the edges of each harness opening.
+      for (const x of [0.057,0.107]) back.L.push(mv(rb(0.012,0.09,0.018,0.005,1),s*x,0.735,-0.067));
+    }
+  }
   // lean back about the seat's rear edge
   for (const key of ['L', 'Pn', 'A', 'P']) {
     for (const g of back[key]) { g.rotateX(-0.17); g.translate(0, 0.52, -0.215); }
@@ -373,6 +395,15 @@ export function gamingDeskSet({ detail = 1, curved = false, headset = true } = {
   push(gamingKeyboard({ detail }), -0.06, 0.003, 0.27, 0.03);
   push(gamingMouse({ detail }), 0.29, 0.003, 0.28, -0.08);
   if (headset) push(gamingHeadset({ detail }), -0.37, 0, 0.17, 0.5);
+  // Follow the mouse cord across the mat and route both display leads
+  // through a grommet. Merge the cable runs with existing plastic hardware.
+  out.P.push(seam([[0.286,0.02,0.22],[0.288,0.009,0.128],[0.22,0.007,0.069],
+    [0.15,0.006,-0.015],[0.102,0.005,-0.157]],0.0034,detail));
+  out.P.push(seam([[0,0.304,-0.045],[0.064,0.237,-0.108],[0.071,0.086,-0.104],
+    [0.106,0.006,-0.157]],0.006,detail));
+  out.Mt.push(mv(cyl(0.026,0.028,0.006,12),0.105,0.003,-0.157));
+  if (detail) out.P.push(seam([[-0.191,0.014,0.196],[-0.204,0.01,0.139],
+    [-0.218,0.006,0.048],[-0.147,0.005,-0.089],[0.091,0.006,-0.157]],0.003,detail));
   // desk mat with a stitched edge
   out.Pd.push(mv(rb(0.86, 0.003, 0.3, 0.0015, 1), 0.08, 0.0015, 0.27));
   const e = 0.006, y = 0.0032, x0 = 0.08 - 0.43 + e, x1 = 0.08 + 0.43 - e, z0 = 0.27 - 0.15 + e, z1 = 0.27 + 0.15 - e;

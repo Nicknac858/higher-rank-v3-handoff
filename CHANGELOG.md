@@ -6,6 +6,12 @@ Newest first. Dates are 2026, Pacific time. "Owner" = Nick Young (Higher Rank).
 
 ## astra/arena-realism — 21 Dec 2026
 
+### Bring the camera to the player stations
+
+- Rebuilt the chair details, layered upholstery, piping, stitched rank marks, desk cabling and ventilation in arena/src/gear/esports.js and arena/src/tournament/stage.js. Contact shadows under the casters help ground the seats.
+- Adjusted the duo camera and the position of the team controls in arena/src/tournament/{camera.js,main.js,style.css} so the two seats and trophy stay in view. Checked the stage and Team 3 in desktop and phone renders, refined centering and margins, and exercised card, next, previous and zoom behavior in the navigation checks.
+- Per player the shared chair and equipment geometry adds 616 triangles on low detail and 1,612 on high detail before stage trim. No external textures or model downloads added.
+
 ### One arena for the arrival, floor and five cameras
 
 - `src/tournament/layout.js` defines the ten two-seat transforms from the existing team angles. `src/arena.js` now instances lightweight pairs at those transforms for Home and the booth, with the detailed floor using the same coordinates. Left both silent video files intact. `src/main.js` times the live equipment lights and trophy rise to the recorded empty plinth as the video dissolves.

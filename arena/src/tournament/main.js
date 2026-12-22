@@ -237,9 +237,9 @@ async function boot() {
   // v2.2: the lightning is electric blue, like the light inside the crystal
   const sparks = buildSparks({ accent: params.has('reactor') ? ACCENT.hex : 0x4da6ff, pods: stage.pods, lite: q.profile === 'light' || q.mobile });
   scene.add(sparks.root);
-  // a satin stage top, so the centre light spreads instead of showing as a hot dot
-  arena.M.stageTop.roughness = 0.55;
-  arena.M.stageTop.clearcoatRoughness = 0.42;
+  // Preserve the clear coat while softening the reflection of the overhead key.
+  arena.M.stageTop.roughness = 0.4;
+  arena.M.stageTop.clearcoatRoughness = 0.27;
 
   // stage lighting so the desks and chairs read: a soft key from the house side and a
   // violet glow from the centre of the stage, where the trophy stands
@@ -442,8 +442,8 @@ async function boot() {
     arena.anim.pedestalBeam.material.uniforms.uIntensity.value *= (params.has("reactor") ? 0.16 : 0.03) + 0.9 * Math.sin(Math.PI * clamp01((seq - 2.0) / 2.2)) + 0.8 * surge; // v2.2: almost off behind the cup, so nothing veils it
     if (dof) {
       // focus where the shot looks; a deep zone of sharpness so the whole stage holds, only the far hall softens
-      // at a team's desk the focus sits on their station (about 6.5 m away) and holds to the trophy behind it
-      dofFocus += ((state.mode === 'team' ? 9.0 : focusDist) - dofFocus) * Math.min(1, dt * 3);
+      // at a team's desk the focus sits on their station (about 4.5 m away) and holds to the trophy behind it
+      dofFocus += ((state.mode === 'team' ? 6.0 : focusDist) - dofFocus) * Math.min(1, dt * 3);
       dof.cocMaterial.worldFocusDistance = dofFocus;
       // a long ramp: everything on the stage stays crisp (within ~8 m of the focus nothing softens); only the hall beyond goes soft
       dof.cocMaterial.worldFocusRange = 38;
