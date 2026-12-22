@@ -6,6 +6,12 @@ Newest first. Dates are 2026, Pacific time. "Owner" = Nick Young (Higher Rank).
 
 ## astra/arena-realism — 21 Dec 2026
 
+### One arena for the arrival, floor and five cameras
+
+- `src/tournament/layout.js` defines the ten two-seat transforms from the existing team angles. `src/arena.js` now instances lightweight pairs at those transforms for Home and the booth, with the detailed floor using the same coordinates. Left both silent video files intact. `src/main.js` times the live equipment lights and trophy rise to the recorded empty plinth as the video dissolves.
+- `src/tournament/deck.js` projects short reflections from the plinth and desk lights onto the raised deck in two draws, with no mirror render target. `src/audience.js` adds layered silhouettes at existing spectator positions in a single instanced draw. The crowd shares light and motion uniforms. Up to 4,300 figures for phones and integrated graphics or 9,000 on full, each two triangles.
+- Built all three pages and inspected stage and seat views. The 20 navigation and button checks, 10 team checks and silent intro checks passed on the integrated build. Headless software rendering does not predict device frame rates.
+
 ### Sponsor placement preview
 
 - The Sponsors desk now opens on an available local placement. Each choice updates a feed overlay, programme identifier, stage fascia and arena ribbon together. Closing the desk restores the rotation. Availability is explicit in `src/sponsors.js`. No names, rates or dates added.

@@ -138,9 +138,15 @@ if (MOTION && !TEST) {
 
 // ---------- walkout intro ----------
 let walkoutPaused = false;
+let revealAt = null;
 document.addEventListener('hr-walkout', (e) => {
   if (e.detail === 'pause') walkoutPaused = true;
-  if (e.detail === 'resume') walkoutPaused = false;
+  if (e.detail === 'resume') {
+    // Resume is also sent when the video begins to fade. Keep the first
+    // timestamp so a late timeupdate or Skip cannot restart the reveal.
+    if (walkoutPaused && MOTION) revealAt = performance.now() / 1000;
+    walkoutPaused = false;
+  }
   if (e.detail === 'done') { walkoutPaused = false; lenis?.start(); window.scrollTo(0, 0); }
 });
 if (initWalkout()) { lenis?.stop(); window.scrollTo(0, 0); }
@@ -498,8 +504,17 @@ async function boot() {
     let screenFocus = 0;
     for (let i = 0; i < 3; i++) screenFocus = Math.max(screenFocus, serviceState(i, T).focus);
     power.screenFocus = screenFocus;
+    // The recorded walkout ends on a dark, empty plinth. Keep the same
+    // sightline, bring up the equipment during the dissolve, then raise the cup.
+    const landing = revealAt !== null && walk === null && !TEST;
+    const phase = landing ? Math.max(0, time - revealAt) : 10;
+    const arrival = THREE.MathUtils.smoothstep(phase, 0.68, 2.08);
+    if (landing) {
+      power.desks *= THREE.MathUtils.smoothstep(phase, 0.42, 1.68);
+      if (phase >= 2.08) revealAt = null;
+    }
     arena.update({ time, power, motion: MOTION ? 1 : 0, camera, viewHeight: viewH, pixelRatio: renderer.getPixelRatio() });
-    cup.update({ time, dt: dt || 0, rise: 1, ignite: Math.min(1, Math.max(0, power.stage)), surge: 0, motion: MOTION ? 1 : 0 });
+    cup.update({ time, dt: dt || 0, rise: arrival, ignite: arrival * Math.min(1, Math.max(0, power.stage)), surge: 0, motion: MOTION ? 1 : 0 });
     cup.faceName(camera, dt || 0, MOTION ? 1 : 0);
     arena.anim.pedestalBeam.material.uniforms.uIntensity.value *= 0.12; // nothing veils the cup
     arena.anim.dust.material.uniforms.uFocus.value = focusDist;
