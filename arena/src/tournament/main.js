@@ -2,6 +2,8 @@
 // it from the stands, click, and the camera dives to centre stage while the stations power up.
 import '../style.css';
 import './style.css';
+import './player.css';
+import './player.js';
 import * as THREE from 'three';
 import {
   EffectComposer, RenderPass, EffectPass, BloomEffect, ToneMappingEffect, ToneMappingMode,
@@ -71,6 +73,20 @@ const state = {
   team: -1,
   dropAt: null,
 };
+const featured = TEAMS.findIndex(t=>t.id===5 && !t.confirmed && t.seats.every(v=>!v));
+const directTeam = () => {
+  const id = new URLSearchParams(location.search).get('station');
+  return /^(0?[1-9]|10)$/.test(id) ? Number(id) - 1 : -1;
+};
+const direct = directTeam() >= 0;
+const normalTitle = document.title;
+const dialogOpen = () => !!document.querySelector('dialog[open]');
+function locate(i, method) {
+  const url = new URL(location.href);
+  if (i < 0) { url.searchParams.delete('station'); url.hash = 'enter'; }
+  else { url.searchParams.set('station',String(i + 1).padStart(2,'0')); url.hash = ''; }
+  if (location.protocol !== 'file:') history[method + 'State']({station:i},'',url);
+}
 const teamEl = $('.team-view');
 const dropViewEl = $('.drop-view');
 // the 3D scene plugs its camera moves in here once it is running
@@ -79,24 +95,32 @@ const scene3d = { toTeam() {}, toStage() {}, toTrophy() {} };
 // v2.1: the teams in the order they sit round the stage (by angle), so "next" is the neighbouring desk
 const RING = TEAMS.map((_, i) => i).sort((a, b) => TEAM_ANGLE[a] - TEAM_ANGLE[b]);
 const neighbour = (i, dir) => RING[(RING.indexOf(i) + dir + RING.length) % RING.length];
-function openTeam(i, { focus = true } = {}) {
+function openTeam(i, { focus = true, write = true, instant = false } = {}) {
+  if (!TEAMS[i]) return;
   const hop = state.mode === 'team'; // already at a desk: a short move to the neighbour
+  if (write) {
+    if (!hop) locate(-1,'replace');
+    locate(i,hop ? 'replace' : 'push');
+  }
+  const isFive = i === featured;
+  html.classList.toggle('station-five',isFive);
+  document.title = 'Station ' + String(i+1).padStart(2,'0') + ' · Higher Rank';
   state.mode = 'team';
   state.team = i;
   state.hover = -1;
   uiEl.classList.add('focus');
   teamEl.querySelector('h3').textContent = `Team ${TEAMS[i].id}`;
-  teamEl.querySelector('p').textContent = teamSummary(TEAMS[i]);
+  teamEl.querySelector('.summary').textContent = teamSummary(TEAMS[i]);
   teamEl.querySelector('.team-prev .team-nav-name').textContent = `Team ${TEAMS[neighbour(i, -1)].id}`;
   teamEl.querySelector('.team-next .team-nav-name').textContent = `Team ${TEAMS[neighbour(i, 1)].id}`;
   teamEl.hidden = false;
-  if (focus) teamEl.querySelector('.back-grid').focus({ preventScroll: true });
-  scene3d.toTeam(i, hop);
+  if (focus) teamEl.querySelector(isFive ? '.invite-open' : '.back-grid').focus({ preventScroll: true });
+  scene3d.toTeam(i, hop, instant);
 }
 // step to the neighbouring team; the camera travels round the stage from desk to desk
 let teamStepAt = -1e9;
 function stepTeam(dir) {
-  if (state.mode !== 'team') return false;
+  if (state.mode !== 'team' || dialogOpen()) return false;
   const now = performance.now();
   if (now - teamStepAt < 700) return false;
   teamStepAt = now;
@@ -111,7 +135,7 @@ const grid = buildGrid({
 teamEl.querySelector('.team-prev').addEventListener('click', () => stepTeam(-1));
 teamEl.querySelector('.team-next').addEventListener('click', () => stepTeam(1));
 addEventListener('keydown', (e) => {
-  if (state.mode !== 'team' || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (dialogOpen() || state.mode !== 'team' || e.altKey || e.ctrlKey || e.metaKey) return;
   const dir = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
   if (dir && stepTeam(dir)) e.preventDefault();
 });
@@ -121,7 +145,7 @@ addEventListener('keydown', (e) => {
   let at = 0;
   let stepped = false;
   addEventListener('wheel', (e) => {
-    if (state.mode !== 'team' || e.ctrlKey) return;
+    if (dialogOpen() || state.mode !== 'team' || e.ctrlKey) return;
     const now = performance.now();
     if (now - at > 220) { sum = 0; stepped = false; }
     at = now;
@@ -133,9 +157,10 @@ addEventListener('keydown', (e) => {
   // touch: swipe left = next desk to the right, swipe right = the one to the left
   let t0 = null;
   addEventListener('touchstart', (e) => {
-    const onUi = e.target instanceof Element && e.target.closest('a, button');
+    const onUi = e.target instanceof Element && e.target.closest('a, button, dialog, input, select');
     t0 = state.mode === 'team' && e.touches.length === 1 && !onUi ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
   }, { passive: true });
+  addEventListener('touchcancel', () => { t0 = null; }, { passive: true });
   addEventListener('touchend', (e) => {
     if (!t0) return;
     const dx = e.changedTouches[0].clientX - t0.x;
@@ -154,9 +179,12 @@ function drop() {
   scene3d.toTrophy();
 }
 
-function backToGrid() {
+function backToGrid({ write = true } = {}) {
   if (state.mode !== 'team' && state.mode !== 'drop') return;
   const from = state.mode;
+  if (from === 'team' && write) locate(-1,'replace');
+  html.classList.remove('station-five');
+  document.title = normalTitle;
   const team = state.team;
   state.mode = 'stage';
   state.team = -1;
@@ -172,18 +200,39 @@ function backToGrid() {
 }
 
 $('.drop').addEventListener('click', drop);
-document.querySelectorAll('.back-grid').forEach((b) => b.addEventListener('click', backToGrid));
+document.querySelectorAll('.back-grid, .all-teams').forEach((b) => b.addEventListener('click', backToGrid));
 
 function showStageUI() {
   uiEl.hidden = false;
 }
 
+function arrive() {
+  state.mode = 'stage';
+  state.enteredAt = -60;
+  gateEl.classList.add('gone');
+  skipEl.hidden = true;
+  showStageUI();
+  uiEl.classList.add('show-head');
+}
+if (direct) {
+  arrive();
+  openTeam(directTeam(),{write:false,focus:false,instant:true});
+  grid.update({draw:99,camera:new THREE.PerspectiveCamera(),anchors:TEAMS.map(()=>new THREE.Vector3()),hot:-1});
+}
+addEventListener('popstate', () => {
+  document.querySelectorAll('dialog[open]').forEach(d => d.close());
+  if (directTeam() >= 0) {
+    if (state.mode === 'gate' || state.mode === 'dive') arrive();
+    openTeam(directTeam(), {write:false});
+  } else backToGrid({write:false});
+});
+addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !dialogOpen()) backToGrid();
+});
 function fallback(reason) {
   html.classList.add('no-gl');
   html.dataset.fallback = reason;
-  state.mode = 'stage';
-  showStageUI();
-  uiEl.classList.add('show-head');
+  if (state.mode !== 'team' && state.mode !== 'drop') arrive();
   grid.update({ draw: 99, camera: new THREE.PerspectiveCamera(), anchors: TEAMS.map(() => new THREE.Vector3()), hot: -1 });
 }
 
@@ -223,6 +272,7 @@ async function boot() {
   ]).catch(() => {});
 
   setAccent(ACCENT.css);
+  const ice = new THREE.Color(0x38aaff);
   const arena = buildArena({ quality: q, renderer, accent: ACCENT, booths: false, tickerItems: ['HIGHER RANK', 'ZERO BUILD', 'DUOS', 'ONE TROPHY', 'INVITE ONLY'] });
   scene.add(arena.root);
   const stage = buildDuoStage({ accent: ACCENT.hex, accentCss: ACCENT.css, materials: arena.M, detail: q.mobile || q.profile === 'light' ? 0 : 1 });
@@ -273,7 +323,7 @@ async function boot() {
     ? new DepthOfFieldEffect(camera, { worldFocusDistance: 16, worldFocusRange: 38, bokehScale: 2.4, resolutionScale: 0.5 })
     : null;
   if (dof) composer.addPass(new EffectPass(camera, dof));
-  let dofFocus = 16;
+  let dofFocus = state.team === featured ? 3.1 : 16;
   composer.addPass(new EffectPass(camera, bloom, tone, vignette));
   if (q.smaa) composer.addPass(new EffectPass(camera, new SMAAEffect({ preset: SMAAPreset.MEDIUM })));
   const finish = new EffectPass(camera, new SharpenEffect({ amount: q.mobile ? 0.35 : 0.55 }), new GrainEffect({ amount: 0.02, haze: 0.6 }));
@@ -302,13 +352,14 @@ async function boot() {
   let set = shots(innerWidth / innerHeight);
   const rig = createRig();
   const gov = new Governor(() => { pendingResize = 2; }, q.targetMs);
+  const deskShot = i => (i === featured ? set.station : set.team)(stage.pods[i].angle);
   const shotFor = () => {
     if (state.mode === 'gate') return set.gate;
-    if (state.mode === 'team') return set.team(stage.pods[state.team].angle);
+    if (state.mode === 'team') return deskShot(state.team);
     return state.mode === 'drop' ? set.trophy : set.stage;
   };
   // from the grid: 1.5 s. From a neighbouring desk: a shorter glide round the stage.
-  scene3d.toTeam = (i, hop = false) => rig.go(set.team(stage.pods[i].angle), clock, MOTION ? (hop ? 1.05 : 1.5) : 0);
+  scene3d.toTeam = (i, hop = false, instant = false) => rig.go(deskShot(i), clock, MOTION && !instant ? (hop ? 1.05 : 1.5) : 0);
   scene3d.toStage = () => rig.go(set.stage, clock, MOTION ? 1.3 : 0);
   scene3d.toTrophy = () => {
     state.dropAt = clock;
@@ -333,10 +384,11 @@ async function boot() {
     floorU.tReflBlur.value = reflection.blurred;
     viewH = h * dpr;
     set = shots(w / h);
+    stage.pods[featured]?.setScreen(!set.tall);
     rig.retarget(shotFor());
   }
   resize(true);
-  rig.go(set.gate, 0);
+  rig.go(shotFor(), 0);
   addEventListener('resize', () => { pendingResize = Math.max(pendingResize, 1); });
 
   const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
@@ -368,13 +420,14 @@ async function boot() {
   }
   gateEl.addEventListener('click', enter);
   skipEl.addEventListener('click', skip);
-  addEventListener('keydown', (e) => { if (e.key === 'Escape') { skip(); backToGrid(); } });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && !dialogOpen()) skip(); });
 
   // ---------- frame ----------
   function renderFrame({ time, elapsed, dt }) {
     clock = elapsed;
     pointer.x = damp(pointer.x, pointer.tx, 2.5, dt);
     pointer.y = damp(pointer.y, pointer.ty, 2.5, dt);
+    const closeUp = state.mode === 'team' && state.team === featured;
     const seq = state.enteredAt === null ? -1 : elapsed - state.enteredAt;
     state.seq = seq;
     const motion = MOTION ? 1 : 0;
@@ -396,7 +449,7 @@ async function boot() {
     stage.pods.forEach((p) => {
       const at = 1.0 + BOOT_ORDER.indexOf(p.i) * 0.14;
       const boot = seq < 0 ? 0 : clamp01((seq - at) / 0.55);
-      p.power = 0.1 * clamp01(elapsed - 0.8) + 0.9 * boot;
+      p.power = 0.1 * clamp01(direct ? 1 : elapsed - 0.8) + 0.9 * boot;
       // each station crackles as its power comes on
       if (MOTION && boot > 0 && boot < 1 && !struck[p.i]) {
         struck[p.i] = true;
@@ -407,12 +460,17 @@ async function boot() {
       const lit = state.hover === p.i || state.team === p.i;
       // a wave runs round the stations as the drop hits
       const wave = surge * Math.max(0, Math.sin(dropT * 9 - BOOT_ORDER.indexOf(p.i) * 0.7));
-      p.hot = Math.max(damp(p.hot, lit ? 1 : 0, 9, dt), wave);
+      p.hot = (direct && elapsed < .1) || !MOTION ? Number(lit) : Math.max(damp(p.hot, lit ? 1 : 0, 9, dt), wave);
     });
     stage.update({ time, motion });
-    const lit = clamp01(elapsed - 0.8) * (0.35 + 0.65 * clamp01((seq - 0.8) / 1.8));
-    key.intensity = 0.9 * lit;
-    back.intensity = 0.8 * lit;
+    const lit = clamp01(direct ? 1 : elapsed - 0.8) * (0.35 + 0.65 * clamp01((seq - 0.8) / 1.8));
+    const fill = state.mode === 'team' && featured >= 0 ? stage.pods[featured].hot : 0;
+    arena.M.chair.color.setRGB(.014+.026*fill,.017+.034*fill,.031+.046*fill);
+    arena.M.plastic.color.setRGB(.007+.018*fill,.009+.021*fill,.018+.031*fill);
+    key.position.set(5 - 11*fill,11 - 5*fill,12);
+    key.intensity = (.9 + fill * 2.8) * lit;
+    key.color.setRGB(.58 + .04*fill,.50 + .30*fill,1);
+    back.intensity = (.8 + fill * 2.6) * lit;
     core.intensity = (34 - 24 * rise) * lit;
 
     // the trophy rises out of the pedestal, then the stone catches light
@@ -423,7 +481,7 @@ async function boot() {
 
     // ambient crackle: a hint from the stands, busy during the power-up, then calm
     const rate = seq < 0 ? (elapsed > 1.8 ? 0.9 : 0) : seq < 4.8 ? 8 : state.mode === 'team' ? 1.5 : 4;
-    if (MOTION) {
+    if (MOTION && !closeUp) {
       if (seq >= 3.15 && seq < 4.0 && Math.random() < dt * 16) trophyArc(null, { width: 0.07 });
       if (surge > 0.25 && Math.random() < dt * 22 * surge) {
         trophyArc(Math.random() < 0.6 ? stage.pods[(Math.random() * 10) | 0].strikes.corners[(Math.random() * 4) | 0] : null, { width: 0.075, amp: 0.1, sparks: 18 });
@@ -431,10 +489,14 @@ async function boot() {
       trophyIdle -= dt;
       if (seq > 4.5 && trophyIdle <= 0) { trophyArc(null, { width: 0.035, amp: 0.3, sparks: 4 }); trophyIdle = (0.5 + Math.random() * 1.1) / trophy.arcRate; }
     }
-    sparks.update({ dt, camera, rate, hot: state.mode === 'team' ? state.team : state.hover, motion: MOTION });
+    sparks.update({ dt, camera, rate, hot: state.mode === 'team' ? state.team : state.hover, motion: MOTION && !closeUp });
 
-    const power = powerAt(elapsed, !MOTION);
+
+    const power = powerAt(elapsed + (direct ? 12 : 0), !MOTION);
     arena.update({ time, power, motion, camera, viewHeight: viewH, pixelRatio: renderer.getPixelRatio() });
+    const house = arena.anim.crowd.material.uniforms;
+    house.uScale.value *= 1 + 2.55*fill;
+    house.uAccent.value.setHex(ACCENT.hex).lerp(ice,fill);
     // on a tall screen the hanging screens would cover the headline: they rise out on the way in
     const clear = !set.tall || seq < 0 ? 0 : MOTION ? clamp01((seq - 0.2) / 1.8) : 1;
     arena.anim.halo.position.y = 9 * clear * clear * (3 - 2 * clear);
@@ -443,7 +505,7 @@ async function boot() {
     if (dof) {
       // focus where the shot looks; a deep zone of sharpness so the whole stage holds, only the far hall softens
       // at a team's desk the focus sits on their station (about 4.5 m away) and holds to the trophy behind it
-      dofFocus += ((state.mode === 'team' ? 6.0 : focusDist) - dofFocus) * Math.min(1, dt * 3);
+      dofFocus += ((state.mode === 'team' ? (closeUp ? 3.1 : 6.0) : focusDist) - dofFocus) * Math.min(1, dt * 3);
       dof.cocMaterial.worldFocusDistance = dofFocus;
       // a long ramp: everything on the stage stays crisp (within ~8 m of the focus nothing softens); only the hall beyond goes soft
       dof.cocMaterial.worldFocusRange = 38;
@@ -454,7 +516,7 @@ async function boot() {
     reflFrame++;
     if (reflFrame % q.reflEvery === 0 || reflFrame < 3) reflection.update(scene, camera, arena.floor, q.reflHide ? reflHide : []);
     composer.render(dt);
-    if (!uiEl.hidden) grid.update({ draw: seq - 2.5, camera, anchors, hot: state.hover });
+    if (!uiEl.hidden && state.mode !== 'team') grid.update({ draw: seq - 2.5, camera, anchors, hot: state.hover });
   }
   let reflFrame = 0;
 
@@ -473,6 +535,13 @@ async function boot() {
   let start = null;
   function loop(now) {
     raf = requestAnimationFrame(loop);
+    // A full-rate scene behind a modal only heats the phone. Repaint on
+    // resize and resume without counting the pause against the quality tier.
+    if (start !== null && !pendingResize && dialogOpen()) {
+      start += now - last;
+      last = now;
+      return;
+    }
     const dtMs = now - last;
     last = now;
     const dt = Math.min(0.1, Math.max(0.001, dtMs / 1000));
@@ -500,7 +569,7 @@ async function boot() {
     fallback('context-lost');
   });
   document.addEventListener('visibilitychange', () => {
-    if (TEST) return;
+    if (TEST || html.classList.contains('no-gl')) return;
     if (document.hidden) cancelAnimationFrame(raf);
     else { last = performance.now(); raf = requestAnimationFrame(loop); }
   });
@@ -509,6 +578,8 @@ async function boot() {
   rig.apply(camera, 0, { time: 0, pointer, motion: false });
   try { await renderer.compileAsync(scene, camera); } catch (e) { /* compile lazily */ }
 
+  // Paint the first frame before taking away the loading image.
+  if (direct && !TEST) renderFrame({ time:performance.now()/1000, elapsed:0, dt:1/60 });
   html.classList.add('gl-ready');
   if (TEST) {
     // deterministic frames for screenshots: enter at 6 s, then look `seq` seconds into the visit

@@ -7,13 +7,13 @@
     <meta name="color-scheme" content="dark" />
     <meta name="robots" content="noindex" />
     <title>Higher Rank duos tournament — Zero Build, invite only</title>
-    <meta name="description" content="An invite-only Zero Build duos tournament from Higher Rank: 10 teams of 2 and one trophy. Invitations going out soon." />
+    <meta name="description" content="An invite-only Zero Build duos tournament from Higher Rank: 10 teams of 2 and one trophy." />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <!-- link previews (Messages, Slack, Discord, email) -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Higher Rank" />
     <meta property="og:title" content="Zero Build. Duos. One trophy." />
-    <meta property="og:description" content="An invite-only Zero Build duos tournament from Higher Rank: 10 teams of 2 and one trophy. Invitations going out soon." />
+    <meta property="og:description" content="An invite-only Zero Build duos tournament from Higher Rank: 10 teams of 2 and one trophy." />
     <meta property="og:url" content="https://higher-rank-tournament.vercel.app/tournament.html" />
     <meta property="og:image" content="https://higher-rank-tournament.vercel.app/og/tournament.jpg" />
     <meta property="og:image:width" content="1200" />
@@ -31,7 +31,7 @@
         <span>Higher Rank</span>
       </a>
       <nav class="menu" aria-label="Primary">
-        <a class="back" href="./index.html">Main site</a>
+        <a class="back" href="./index.html">Home</a>
       </nav>
     </header>
 
@@ -52,13 +52,26 @@
         <ol class="grid grid-left" aria-label="Teams 1 to 5"></ol>
         <ol class="grid grid-right" aria-label="Teams 6 to 10" start="6"></ol>
         <div class="deck">
-          <p class="invites">20 invitations going out soon.</p>
+          <p class="invites">Ten duos. Invite only.</p>
           <button class="btn primary drop" type="button">Drop in</button>
           <p class="tba">Date, prize and rules to be announced.</p>
         </div>
         <div class="team-view" hidden>
           <h3></h3>
-          <p></p>
+          <p class="summary"></p>
+          <div class="five-hero">
+            <div class="five-kicker">Zero Build <i>/</i> Invite only</div>
+            <h2 class="five-title">Bring<br><span>your duo.</span></h2>
+            <div class="five-info">Station 05 <i>/</i> Two open seats</div>
+            <div class="five-caption">Ten duos. One trophy.</div>
+            <button class="invite-open hr-action" type="button" aria-haspopup="dialog">Request an invite</button>
+            <div class="five-links">
+              <button class="share-open" type="button" aria-haspopup="dialog">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4m-6.8 7l6.8 4"/></svg>Share station
+              </button>
+              <button class="all-teams" type="button">All teams</button>
+            </div>
+          </div>
           <div class="team-nav" role="group" aria-label="Move around the stage">
             <button class="btn ghost team-prev" type="button"><span aria-hidden="true">&#8249;</span> <span class="team-nav-name"></span></button>
             <button class="btn ghost team-next" type="button"><span class="team-nav-name"></span> <span aria-hidden="true">&#8250;</span></button>
@@ -74,6 +87,46 @@
         <button class="btn ghost back-grid" type="button">Back to the grid</button>
       </div>
     </main>
+
+    <dialog class="hr-dialog" id="invite" aria-labelledby="invite-title">
+      <button type="button" class="exit" aria-label="Close invite form">×</button>
+      <div class="five-kicker">Station 05 <i>/</i> Zero Build</div>
+      <h2 id="invite-title">Request an invite</h2>
+      <form id="request">
+        <p>Tell Higher Rank how to reach you. A request doesn’t reserve a seat.</p>
+        <label>Player handle<input name="handle" autocapitalize="none" spellcheck="false" autocomplete="nickname" required maxlength="40" pattern=".*\S.*" /></label>
+        <fieldset>
+          <legend>Duo status</legend>
+          <label><input name="duo" type="radio" value="paired" required />I have a duo</label>
+          <label><input name="duo" type="radio" value="solo" required />I need a teammate</label>
+        </fieldset>
+        <label>Reply email<input name="email" type="email" autocomplete="email" required maxlength="254" /></label>
+        <button class="hr-action" type="submit">Send request</button>
+        <p class="feedback" role="status"></p>
+        <a class="email-backup" href="mailto:N.Young@HigherRankMedia.com?subject=Station%2005%20invite">Request by email instead</a>
+      </form>
+      <div class="receipt" hidden>
+        <p role="status" tabindex="-1">Higher Rank received your request. If you’re selected, we’ll contact you at the email you provided.</p>
+        <button class="hr-action exit" type="button">Back to Station 05</button>
+      </div>
+    </dialog>
+
+    <dialog class="hr-dialog" id="share" aria-labelledby="share-title">
+      <button type="button" class="exit" aria-label="Close sharing options">×</button>
+      <div class="five-kicker">Higher Rank <i>/</i> Duos</div>
+      <h2 id="share-title">Share Station 05</h2>
+      <div class="share-row">
+        <img alt="Station 05 story card with two open seats facing the trophy" width="162" height="288" hidden />
+        <div class="share-options">
+          <button type="button" class="hr-action copy">Copy link</button>
+          <button type="button" class="outline native" hidden>Share link</button>
+          <a class="outline save" download="Higher-Rank-Station-05.png" hidden>Save story card</a>
+          <p>Send the link with the card to open these seats.</p>
+        </div>
+      </div>
+      <input class="url" aria-label="Station 05 link" readonly />
+      <p class="feedback" role="status"></p>
+    </dialog>
 
     <script type="module" src="/src/tournament/main.js"></script>
   </body>

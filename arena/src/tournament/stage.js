@@ -5,6 +5,7 @@ import { rbox, at, merge, shadowMaterial, shadowPatch, spillMaterial } from '../
 import { gamingChair, gamingDeskSet, leatherGrain, TEAM_KITS, TEAM_KEYCAPS } from '../gear/esports.js';
 import { stripMaterial, fogUniforms } from '../materials.js';
 import { makeKeyboardTexture, drawChevrons, DISPLAY, MONO } from '../textures.js';
+import { dressStation } from './station05.js';
 import { TEAMS } from './teams.js';
 import { STATIONS, CHAIR_Z, SEATS } from './layout.js';
 
@@ -22,6 +23,21 @@ function canvasTexture(w, h, draw) {
 function monitorTexture(team, accent) {
   const named = team.seats.filter(Boolean);
   return canvasTexture(512, 288, (g, W, H) => {
+    if (team.id === 5 && team.seats.every(v => !v)) {
+      const sky = g.createRadialGradient(255,160,2,260,152,270);
+      sky.addColorStop(0,'#134884');
+      sky.addColorStop(.55,'#061f46');
+      sky.addColorStop(1,'#02091b');
+      g.fillStyle=sky;
+      g.fillRect(0,0,W,H);
+      g.textAlign='center';
+      g.font=`900 168px ${DISPLAY}`;
+      g.fillStyle='#a5dcff';
+      g.shadowColor='#37b7ff';
+      g.shadowBlur=12;
+      g.fillText('05',276,204);
+      return;
+    }
     const grad = g.createLinearGradient(0, 0, W, H);
     grad.addColorStop(0, '#2a0852');
     grad.addColorStop(1, '#05020d');
@@ -195,9 +211,9 @@ export function buildDuoStage({ accent, accentCss, materials: M, detail = 1 }) {
   const [, panelIM, , , keycapIM] = instanced;
   const kit = new THREE.Color();
   TEAMS.forEach((team, i) => {
-    kit.set(TEAM_KITS[i % TEAM_KITS.length]).multiplyScalar(0.5);
+    kit.set(team.id === 5 ? 0x37659d : TEAM_KITS[i % TEAM_KITS.length]).multiplyScalar(0.5);
     panelIM.setColorAt(i, kit);
-    keycapIM.setColorAt(i, kit.set(TEAM_KEYCAPS[i % TEAM_KEYCAPS.length]));
+    keycapIM.setColorAt(i, kit.set(team.id === 5 ? 0x152843 : TEAM_KEYCAPS[i % TEAM_KEYCAPS.length]));
   });
 
   const screenGeo = merge(SEATS.flatMap((x) => shift(desk.S, x, 0.74, -0.08)));
@@ -240,12 +256,23 @@ export function buildDuoStage({ accent, accentCss, materials: M, detail = 1 }) {
     root.add(group);
 
     const screenMat = new THREE.MeshBasicMaterial({ map: monitorTexture(team, accentCss), color: new THREE.Color(0, 0, 0), toneMapped: false });
-    const kitCol = new THREE.Color(TEAM_KITS[i % TEAM_KITS.length]);
+    const kitCol = new THREE.Color(team.id === 5 ? 0x3bdfff : TEAM_KITS[i % TEAM_KITS.length]);
     const pipingMat = new THREE.MeshStandardMaterial({ color: kitCol, roughness: 0.5, metalness: 0.1, emissive: kitCol, emissiveIntensity: 0 });
     const stripMat = stripMaterial({ color: accent, intensity: 3.0 });
     const plateMat = new THREE.MeshBasicMaterial({ map: plateTexture(team, accentCss), transparent: true, color: new THREE.Color(0, 0, 0), toneMapped: false });
     const slot = slotMaterial(accent);
-    group.add(new THREE.Mesh(screenGeo, screenMat));
+    // Set the numerals in the visible part of each panel from the shoulder shot.
+    const screen = team.id === 5 ? screenGeo.clone() : screenGeo;
+    const setScreen = wide => {
+      if (team.id !== 5) return;
+      const { uv, position } = screen.attributes;
+      for (let j=0; j<uv.count; j++) {
+        const offset = wide ? (position.getX(j)<0 ? .069 : -.14) : .04;
+        uv.setX(j, screenGeo.attributes.uv.getX(j) + offset);
+      }
+      uv.needsUpdate = true;
+    };
+    group.add(new THREE.Mesh(screen, screenMat));
     group.add(new THREE.Mesh(pipingGeo, pipingMat));
     group.add(new THREE.Mesh(stripGeo, stripMat));
     const edgeMat = stripMaterial({ color: 0xdfeaff, intensity: 1.35 });
@@ -261,11 +288,12 @@ export function buildDuoStage({ accent, accentCss, materials: M, detail = 1 }) {
     const slotMesh = new THREE.Mesh(slotGeo, slot);
     slotMesh.renderOrder = 1;
     group.add(slotMesh);
+    const closeup = team.id === 5 ? dressStation(group, detail) : null;
     group.updateMatrixWorld(true);
 
     const world = (x, y, z) => new THREE.Vector3(x, y, z).applyMatrix4(group.matrixWorld);
     return {
-      team, i, angle: t, group, screenMat, pipingMat, stripMat, edgeMat, plateMat, slot, pool,
+      team, i, angle: t, group, closeup, setScreen, screenMat, pipingMat, stripMat, edgeMat, plateMat, slot, pool,
       power: 0, hot: 0,
       // where a card's lead line lands, and places electricity can strike
       anchor: world(0, 1.55, 0),
@@ -283,9 +311,13 @@ export function buildDuoStage({ accent, accentCss, materials: M, detail = 1 }) {
   function update({ time, motion }) {
     let keys = 0;
     for (const p of pods) {
+      if (p.closeup) {
+        p.closeup.visible = p.hot > .02;
+        if (p.closeup.visible) p.closeup.userData.wash(time,motion,p.hot);
+      }
       const booting = p.power > 0.02 && p.power < 0.98;
       const flick = booting && motion ? (Math.sin(time * 38 + p.i * 7) > 0.1 ? 1 : 0.45) : 1;
-      p.screenMat.color.setScalar((0.04 + 1.25 * p.power + 0.7 * p.hot) * flick);
+      p.screenMat.color.setScalar((0.04 + (p.i === 4 ? 1.12 * p.power : 1.25 * p.power + 0.7 * p.hot)) * flick);
       p.pipingMat.emissiveIntensity = 0.44 * p.power + 1.15 * p.hot;
       p.stripMat.uniforms.uPower.value = p.power;
       p.stripMat.uniforms.uIntensity.value = 3.0 + 4.0 * p.hot;

@@ -4,6 +4,18 @@ Newest first. Dates are 2026, Pacific time. "Owner" = Nick Young (Higher Rank).
 
 ---
 
+## astra/v4-station-05 — 21 Dec 2026
+
+### Station 05 player preview
+
+- Built from astra/arena-realism at 338763dec0477d7cf6f68e0d769e6206690f516f. Leave main, prebuilt, the earlier hosted preview and Vercel unchanged. This review covers one station.
+- arena/index.html links the Players and invitation sections to tournament.html?station=05. arena/tournament.html and src/tournament/{main.js,player.css,player.js} support a direct landing, keyboard and swipe navigation, history, request form, email backup, copied URL, native sharing and a 1080 × 1920 PNG. A request never assigns a seat. Use a signed-in account with preview access to open a private link.
+- src/tournament/{camera.js,stage.js,station05.js} add two camera compositions, cyan screens, stitched panels, a headset, monitor supports, braided leads, moving washes and more visible audience lights. Close detail is batched in four material groups plus four washes. Render fewer facets on phones and integrated graphics. Pause rendering behind open dialogs. The two station-*.webp files are frames of the new 3D scene for loading, fallback and card design. The floor JS and CSS add about 6.8 KiB gzip. Stills are 428 KiB landscape and 297 KiB portrait. The card is composed on demand.
+- Private review hosting serves the Vite dist as client assets with preview/index.js as the Worker entry, DB as a D1 binding and the ordered SQL in preview/drizzle. Only /api/invites accepts submissions. No public list, outgoing messages, or reserved seats. A static host without that endpoint retains email fallback. To review requests, use the owner's database table station_requests. Confirm public intake and abuse controls separately before a public release.
+- Ran npm run build, node preview/check.mjs (Node 24, in-memory SQLite) and CHROME=<browser> python3 -I tools/check_station.py dist (23 passes). Browser tests use a simulated receipt, failure and two independent phone contexts. Reviewed desktop and portrait frames in Chromium 158 with SwiftShader. Existing checks passed for intro (5), buttons (20), navigation (10) and trophy (10). The Command Center check runs separately. These checks do not measure discrete GPU, integrated graphics or Galaxy S23 Ultra performance. Verify before extending the close-up to all ten teams.
+
+---
+
 ## astra/arena-realism — 21 Dec 2026
 
 ### Add an offline review build for desktop

@@ -23,6 +23,20 @@ export function shots(aspect) {
         tall ? 3.48 : 3.13, [sin*z+cos*x, tall ? 1.67 : 2.21, cos*z-sin*x],
         tall ? 59 : 48, tall ? 0.02 : 0.012);
     },
+    station: angle => {
+      const z = tall ? 1.2 + 1.94 / Math.max(.32,aspect) : 3.04 + Math.max(0,1.66-aspect)*1.4;
+      const x = tall ? .42 : .74;
+      const yaw = tall ? Math.atan2(x,z-1.35) : Math.atan2(x,z-1.35)+.11;
+      const y = tall ? 3.43 : 2.22;
+      const pitch = tall ? .269 : -.032;
+      const dx = x - Math.sin(yaw)*4;
+      const dz = DESK_R + z - Math.cos(yaw)*4;
+      const sin = Math.sin(angle), cos = Math.cos(angle);
+      const frame = shot(angle + Math.atan2(x,DESK_R+z),Math.hypot(DESK_R+z,x),y,
+        [sin*dz+cos*dx,y-4*Math.tan(pitch),cos*dz-sin*dx],tall ? 59 : 51);
+      frame.close = 1;
+      return frame;
+    },
     trophy: tall ? shot(0.5, 12.5, 4.0, [0, 3.0, 0], 52, 0.06) : shot(0.5, 10.2, 3.8, [0, 3.0, 0], 40, 0.065),
   };
 }
@@ -43,9 +57,10 @@ export function createRig() {
 
   function evaluate(now) {
     if (!to) return current;
-    if (!from || dur <= 0) return Object.assign(current, to);
+    if (!from || dur <= 0) return Object.assign(current, {close:0}, to);
     const k = ease(THREE.MathUtils.clamp((now - t0) / dur, 0, 1));
     const arc = Math.sin(Math.PI * k);
+    current.close = lerp(from.close || 0, to.close || 0, k);
     current.th = from.th + wrap(to.th - from.th) * k + swing * arc;
     current.y = lerp(from.y, to.y, k) - dip * arc;
     for (const key of ['r', 'lx', 'ly', 'lz', 'fov', 'lift']) current[key] = lerp(from[key], to[key], k);
@@ -67,8 +82,9 @@ export function createRig() {
     busy(now) { return !!from && now - t0 < dur; },
     apply(camera, now, { time, pointer, motion }) {
       const s = evaluate(now);
-      const th = s.th + (motion ? Math.sin(time * 0.1) * 0.028 + pointer.x * 0.05 : 0);
-      const y = s.y + (motion ? Math.sin(time * 0.13) * 0.08 - pointer.y * 0.35 : 0);
+      const grip = 1 - .8 * (s.close || 0);
+      const th = s.th + grip * (motion ? Math.sin(time * 0.1) * 0.028 + pointer.x * 0.05 : 0);
+      const y = s.y + grip * (motion ? Math.sin(time * 0.13) * 0.08 - pointer.y * 0.35 : 0);
       camera.position.set(s.r * Math.sin(th), y, s.r * Math.cos(th));
       look.set(s.lx, s.ly, s.lz);
       camera.lookAt(look);
