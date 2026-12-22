@@ -8,11 +8,15 @@ const shot = (th, r, y, look, fov, lift = 0) => ({ th, r, y, lx: look[0], ly: lo
 export function shots(aspect) {
   const tall = aspect < 0.9;
   // narrow landscape windows widen the lens so the side stations stay in frame
-  const wideFov = Math.max(40, THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(33)) / Math.max(aspect, 0.9))));
+  const wideFov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(19)) * Math.max(1,1.6/aspect)));
+  const short = innerHeight < 705;
+  const stage = tall
+    ? shot(.13,24,19,[0,1.25,0], Math.max(56, 2*Math.atan(.24/aspect)*180/Math.PI), short ? .13 : .075)
+    : shot(-.15,19.2,10.3,[-3.26*Math.min(1.45,Math.max(1,aspect/1.6)),1.55,-.45],wideFov,0);
   return {
     tall,
     gate: tall ? shot(0, 42, 10, [0, 5.2, 0], 58, 0.1) : shot(0, 28.5, 9.4, [0, 4.2, 0], 40, 0.12),
-    stage: tall ? shot(0, 23, 18.5, [0, 1.2, 0], 56, 0.11) : shot(0, 15.9, 8.7, [0, 1.8, 0], wideFov, 0.012),
+    stage,
     // Slightly over the near shoulder. Keep the duo and the crown inside
     // the same frame. Reserve space at the side or below for team controls.
     team: (angle) => {

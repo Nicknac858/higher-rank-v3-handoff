@@ -318,13 +318,13 @@ function crystalMaterial(envMap, fine) {
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, u);
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vObj;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvObj = position;');
+      .replace('#include <common>', '#include <common>\nvarying vec3 vObj; varying vec3 vFacet;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvObj = position; vFacet = normal;');
     shader.fragmentShader = shader.fragmentShader
       // stage spotlights would put white glare on the stone and wash its colour out: keep their highlights small
       .replace('vec3 totalSpecular = reflectedLight.directSpecular + reflectedLight.indirectSpecular;', 'vec3 totalSpecular = min(reflectedLight.directSpecular, vec3(0.35)) + min(reflectedLight.indirectSpecular, vec3(0.9));')
       .replace('#include <common>', /* glsl */ `#include <common>
-        varying vec3 vObj;
+        varying vec3 vObj; varying vec3 vFacet;
         uniform vec3 uCamObj;
         uniform float uTime, uIgnite, uSurge;
         float cupHash(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
@@ -350,6 +350,10 @@ function crystalMaterial(envMap, fine) {
       .replace('#include <emissivemap_fragment>', /* glsl */ `#include <emissivemap_fragment>
         {
           vec3 vd = normalize(vObj - uCamObj); // the line of sight, in the stone's own space
+          // Refract the view into the crystal in object space. Face normals
+          // separate the apparent depth of the veins at each ground edge.
+          vec3 stoneN = normalize(vFacet);
+          vec3 ray = refract(vd, faceforward(stoneN, vd, stoneN), 0.655);
           // lit from within: brightest where the line of sight passes close to the stone's axis
           vec2 o = vObj.xz; vec2 d2 = vd.xz / max(length(vd.xz), 1e-3);
           float miss = abs(o.x * d2.y - o.y * d2.x);
@@ -358,7 +362,7 @@ function crystalMaterial(envMap, fine) {
           float shade = 0.0;
           for (int k = 0; k < CUP_LAYERS; k++) {
             float fk = float(k);
-            vec3 p = vObj + vd * (0.03 + 0.2 * fk); // two depths: fine cracks near the surface, big shards deeper; they slide past each other as it turns
+            vec3 p = vObj + ray * (0.035 + 0.24 * fk); // two depths: fine cracks near the surface, big shards deeper; they slide past each other as it turns
             // bend the space a little so the cracks run jagged, not as a honeycomb
             p += 0.16 * (vec3(cupNoise(p * 2.7), cupNoise(p * 2.7 + 7.1), cupNoise(p * 2.7 + 13.3)) - 0.5);
             vec2 sh = cupShards(p * (k == 0 ? vec3(5.2, 2.6, 5.2) : vec3(2.4, 1.5, 2.4)) + fk * 5.7);
@@ -378,11 +382,12 @@ function crystalMaterial(envMap, fine) {
           float glint = exp(-abs(vObj.x) * 14.0) * smoothstep(2.9, 3.7, vObj.y);
           float depthTint = 0.76 + 0.24 * sin(11.0 * vObj.y + 2.0 * vd.x + 0.47 * uTime);
           vec3 body = mix(vec3(0.0, 0.014, 0.19), vec3(0.0, 0.16, 1.0), heart * depthTint) * (0.4 + 1.0 * shade) + vec3(0.0, 0.08, 0.45) * rimF * 0.3;
-          body += vec3(0.008, 0.24, 0.6) * glint;
+          float flash = dot(reflect(vd,stoneN),normalize(vec3(.78*sin(.39*uTime),.62,.85)));
+          body += vec3(.14,.46,.85)*smoothstep(.974,.999,flash) + vec3(.008,.24,.6)*glint;
           totalEmissiveRadiance += (body + cracks) * (0.1 + 0.9 * uIgnite + 0.5 * uSurge);
         }`);
   };
-  mat.customProgramCacheKey = () => `cup-crystal-b-${fine ? 2 : 1}`;
+  mat.customProgramCacheKey = () => `cup-crystal-c-${fine ? 2 : 1}`;
   mat.userData.u = u;
   return mat;
 }
@@ -480,6 +485,7 @@ export function buildCup({ accent, renderer, detail = 1 }) {
       // it turns, slowly; the Drop in whips it round
       spin += dt * motion * (0.2 + 6.5 * surge);
       turn.rotation.y = spin;
+      chromeMat.envMapRotation.y = .16*Math.sin((motion ? time : 0)*.38) + .08*surge;
       const u = gemMat.userData.u;
       u.uTime.value = motion ? time : 3.0;
       u.uIgnite.value = ignite;

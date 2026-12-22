@@ -4,6 +4,15 @@ Newest first. Dates are 2026, Pacific time. "Owner" = Nick Young (Higher Rank).
 
 ---
 
+## astra/v4-1-lineup — 21 Dec 2026
+
+### The Lineup
+
+- New review branch from astra/v4-station-05, c36dc3f241d958fade232ad474cc0571ede7b7fc. No change to main, Vercel, or prebuilt.
+- arena/tournament.html and src/tournament/{ui.js,style.css,lineup.css,main.js} replace duplicate seat banners with a single roster and ten projected chair targets. Desktop offers immediate entry. Touch can preview, swipe and enter. Keyboard controls, browser history and the original team tour remain available. Handles and confirmations come from teams.js. No unverified players or images added.
+- camera.js moves the overview above one shoulder of the stage. stage.js and main.js redirect a truss fixture onto the selected chairs and coordinate screen power, piping, floor trim and lighting. cup.js refracts the internal crystal fractures and moves the chrome reflections. No additional render target. lineup-{wide,tall}.webp are existing arena renders for devices without WebGL, one image per orientation (435 or 390 KiB).
+- Built with Vite. Chromium passed Station 05 (23), team navigation (10), button (20), intro (5) and trophy (10) checks. The trophy uses SwiftShader for both rendering tiers. Verified fallback layouts at 11 viewport sizes and ran preview/check.mjs against temporary data. Physical GPU performance is unmeasured.
+
 ## astra/v4-station-05 — 21 Dec 2026
 
 ### Station 05 player preview

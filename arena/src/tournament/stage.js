@@ -52,10 +52,10 @@ function monitorTexture(team, accent) {
       // locked in: the player tag big, a gold-to-aqua CONFIRMED chip with a tick, and a rainbow bar
       g.font = `800 40px ${DISPLAY}`;
       g.fillStyle = '#ffffff';
-      g.fillText((named[0] || 'ZB PRO').toUpperCase(), 32, 182);
+      g.fillText(named.join(' + ').toUpperCase(), 32, 182, 450);
       const cg = g.createLinearGradient(32, 0, 330, 0);
       cg.addColorStop(0, '#ffb547');
-      cg.addColorStop(1, '#2ff3d2');
+      cg.addColorStop(1, '#ffeeb7');
       g.fillStyle = cg;
       g.beginPath();
       g.roundRect(30, 200, 300, 46, 23);
@@ -73,7 +73,7 @@ function monitorTexture(team, accent) {
       g.font = `800 28px ${DISPLAY}`;
       g.fillText('CONFIRMED', 96, 234);
       const bar = g.createLinearGradient(0, 0, W, 0);
-      ['#2f7dff', '#9d00ff', '#ff3d9a', '#ffb547', '#2ff3d2'].forEach((c, k) => bar.addColorStop(k / 4, c));
+      ['#ffbe5d','#ffecba','#ffbe5d'].forEach((c, k) => bar.addColorStop(k / 2, c));
       g.fillStyle = bar;
       g.fillRect(0, H - 22, W, 22);
       return;
@@ -296,7 +296,7 @@ export function buildDuoStage({ accent, accentCss, materials: M, detail = 1 }) {
       team, i, angle: t, group, closeup, setScreen, screenMat, pipingMat, stripMat, edgeMat, plateMat, slot, pool,
       power: 0, hot: 0,
       // where a card's lead line lands, and places electricity can strike
-      anchor: world(0, 1.55, 0),
+      anchor: world(0, .98, CHAIR_Z),
       strikes: {
         monitors: SEATS.flatMap((x) => [world(x - 0.31, 1.3, -0.1), world(x + 0.31, 1.3, -0.1)]),
         chairs: SEATS.flatMap((x) => [world(x - 0.3, 0.7, CHAIR_Z), world(x + 0.3, 0.7, CHAIR_Z), world(x, 1.45, CHAIR_Z + 0.34)]),
@@ -308,26 +308,30 @@ export function buildDuoStage({ accent, accentCss, materials: M, detail = 1 }) {
   instanced.forEach((im) => { im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; im.computeBoundingSphere(); });
 
   // power: 0..1 per station, draw: 0..1 floor outline, hot: 0..1 highlight
-  function update({ time, motion }) {
+  const ice = new THREE.Color(0x34dbff), violet = new THREE.Color(accent);
+  function update({ time, motion, selection }) {
     let keys = 0;
     for (const p of pods) {
       if (p.closeup) {
         p.closeup.visible = p.hot > .02;
         if (p.closeup.visible) p.closeup.userData.wash(time,motion,p.hot);
       }
+      const emphasis = selection < 0 ? 1 : .72 + .28*p.hot;
+      p.slot.uniforms.uColor.value.copy(violet).lerp(ice,p.hot).multiplyScalar(emphasis);
+      p.stripMat.uniforms.uColor.value.copy(violet).lerp(ice,p.hot);
       const booting = p.power > 0.02 && p.power < 0.98;
       const flick = booting && motion ? (Math.sin(time * 38 + p.i * 7) > 0.1 ? 1 : 0.45) : 1;
-      p.screenMat.color.setScalar((0.04 + (p.i === 4 ? 1.12 * p.power : 1.25 * p.power + 0.7 * p.hot)) * flick);
+      p.screenMat.color.setScalar((0.04 + (p.i === 4 ? (.86 + .26 * p.hot) * p.power : 1.25 * p.power + 0.55 * p.hot)) * flick * emphasis);
       p.pipingMat.emissiveIntensity = 0.44 * p.power + 1.15 * p.hot;
       p.stripMat.uniforms.uPower.value = p.power;
-      p.stripMat.uniforms.uIntensity.value = 3.0 + 4.0 * p.hot;
+      p.stripMat.uniforms.uIntensity.value = (2.65 + 3.1 * p.hot) * emphasis;
       p.stripMat.uniforms.uTime.value = time;
       p.edgeMat.uniforms.uPower.value = p.power;
       p.edgeMat.uniforms.uIntensity.value = 1.35 + 1.2 * p.hot;
       p.edgeMat.uniforms.uTime.value = time;
       p.plateMat.color.setScalar(0.12 + 1.1 * p.power + 1.6 * p.hot);
       p.pool.uniforms.uPower.value = p.power;
-      p.pool.uniforms.uIntensity.value = 1.3 + 1.2 * p.hot;
+      p.pool.uniforms.uIntensity.value = 1.15 + 1.45 * p.hot;
       p.pool.uniforms.uTime.value = time;
       p.slot.uniforms.uPower.value = p.power;
       p.slot.uniforms.uHot.value = p.hot;

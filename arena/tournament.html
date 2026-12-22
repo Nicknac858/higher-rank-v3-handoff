@@ -47,14 +47,29 @@
 
       <!-- on the stage -->
       <section class="arena-ui" aria-label="Tournament stage" hidden>
-        <h2 class="headline"><span class="plate" aria-hidden="true"><span></span></span><span class="hl-text"><span class="w">Zero Build</span><i class="rank" aria-hidden="true"></i><span class="vh">. </span><span class="w">Duos</span><i class="rank r2" aria-hidden="true"></i><span class="vh">. </span><span class="w hi">One trophy</span></span></h2>
-        <svg class="leads" aria-hidden="true"></svg>
-        <ol class="grid grid-left" aria-label="Teams 1 to 5"></ol>
-        <ol class="grid grid-right" aria-label="Teams 6 to 10" start="6"></ol>
-        <div class="deck">
-          <p class="invites">Ten duos. Invite only.</p>
-          <button class="btn primary drop" type="button">Drop in</button>
-          <p class="tba">Date, prize and rules to be announced.</p>
+        <div class="lineup">
+          <header class="lineup-title">
+            <div class="format">Zero Build <span>/</span> Duos</div>
+            <h2>The Lineup</h2>
+            <div class="counts"><span class="locked"></span><span class="open"></span></div>
+          </header>
+          <div class="floor-map">
+            <svg class="leads" aria-hidden="true"></svg>
+            <div class="desks" aria-hidden="true"></div>
+            <div class="seat-pin" aria-hidden="true"></div>
+          </div>
+          <div class="pick" aria-live="polite" aria-atomic="true">
+            <strong class="number"></strong>
+            <div class="roster"><span class="handles"></span><b class="availability"></b></div>
+          </div>
+          <ol class="grid" aria-label="Choose a station"></ol>
+          <button type="button" class="visit">View station
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12h21m-9-9 9 9-9 9"/></svg>
+          </button>
+          <div class="side-note">
+            <span>Invite only</span>
+            <button type="button" class="drop" aria-label="Drop in for a trophy close-up">Drop in</button>
+          </div>
         </div>
         <div class="team-view" hidden>
           <h3></h3>
@@ -63,7 +78,7 @@
             <div class="five-kicker">Zero Build <i>/</i> Invite only</div>
             <h2 class="five-title">Bring<br><span>your duo.</span></h2>
             <div class="five-info">Station 05 <i>/</i> Two open seats</div>
-            <div class="five-caption">Ten duos. One trophy.</div>
+            <div class="five-caption">One trophy.</div>
             <button class="invite-open hr-action" type="button" aria-haspopup="dialog">Request an invite</button>
             <div class="five-links">
               <button class="share-open" type="button" aria-haspopup="dialog">
@@ -76,7 +91,7 @@
             <button class="btn ghost team-prev" type="button"><span aria-hidden="true">&#8249;</span> <span class="team-nav-name"></span></button>
             <button class="btn ghost team-next" type="button"><span class="team-nav-name"></span> <span aria-hidden="true">&#8250;</span></button>
           </div>
-          <button class="btn ghost back-grid" type="button">Back to the grid</button>
+          <button class="btn ghost back-grid" type="button">Back to lineup</button>
           <p class="team-hint" aria-hidden="true"><span class="fine">Arrow keys or scroll to go round the stage</span><span class="touch">Swipe to go round the stage</span></p>
         </div>
       </section>
@@ -84,7 +99,8 @@
       <div class="drop-view" role="status" aria-live="polite" hidden>
         <p class="big"><span class="badge-halo" aria-hidden="true"></span><span class="badge-word">Invite only</span></p>
         <p class="sub"><span class="num">10</span><span class="words">duos take the stage</span></p>
-        <button class="btn ghost back-grid" type="button">Back to the grid</button>
+        <p class="tba">Date, prize and rules to be announced.</p>
+        <button class="btn ghost back-grid" type="button">Back to lineup</button>
       </div>
     </main>
 

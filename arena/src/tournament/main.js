@@ -2,6 +2,7 @@
 // it from the stands, click, and the camera dives to centre stage while the stations power up.
 import '../style.css';
 import './style.css';
+import './lineup.css';
 import './player.css';
 import './player.js';
 import * as THREE from 'three';
@@ -103,6 +104,9 @@ function openTeam(i, { focus = true, write = true, instant = false } = {}) {
     locate(i,hop ? 'replace' : 'push');
   }
   const isFive = i === featured;
+  grid.choose(i);
+  html.classList.remove('lineup-view');
+  html.classList.toggle('arriving',MOTION && !instant && !hop && html.classList.contains('gl-ready'));
   html.classList.toggle('station-five',isFive);
   document.title = 'Station ' + String(i+1).padStart(2,'0') + ' · Higher Rank';
   state.mode = 'team';
@@ -129,6 +133,7 @@ function stepTeam(dir) {
   return true;
 }
 const grid = buildGrid({
+  start: featured < 0 ? 0 : featured,
   onHover: (i) => { state.hover = i; },
   onPick: (i) => openTeam(i),
 });
@@ -158,20 +163,25 @@ addEventListener('keydown', (e) => {
   let t0 = null;
   addEventListener('touchstart', (e) => {
     const onUi = e.target instanceof Element && e.target.closest('a, button, dialog, input, select');
-    t0 = state.mode === 'team' && e.touches.length === 1 && !onUi ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+    t0 = ['stage','team'].includes(state.mode) && e.touches.length === 1 && !onUi ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
   }, { passive: true });
   addEventListener('touchcancel', () => { t0 = null; }, { passive: true });
   addEventListener('touchend', (e) => {
     if (!t0) return;
     const dx = e.changedTouches[0].clientX - t0.x;
     const dy = e.changedTouches[0].clientY - t0.y;
-    if (Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(dy) * 1.3) stepTeam(dx < 0 ? 1 : -1);
+    if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+      const dir = dx < 0 ? 1 : -1;
+      if (state.mode === 'stage') grid.step(dir);
+      else stepTeam(dir);
+    }
     t0 = null;
   }, { passive: true });
 }
 
 function drop() {
   state.mode = 'drop';
+  html.classList.remove('lineup-view');
   state.hover = -1;
   uiEl.classList.add('dropping');
   dropViewEl.hidden = false;
@@ -183,7 +193,8 @@ function backToGrid({ write = true } = {}) {
   if (state.mode !== 'team' && state.mode !== 'drop') return;
   const from = state.mode;
   if (from === 'team' && write) locate(-1,'replace');
-  html.classList.remove('station-five');
+  html.classList.remove('station-five','arriving');
+  html.classList.add('lineup-view');
   document.title = normalTitle;
   const team = state.team;
   state.mode = 'stage';
@@ -203,6 +214,7 @@ $('.drop').addEventListener('click', drop);
 document.querySelectorAll('.back-grid, .all-teams').forEach((b) => b.addEventListener('click', backToGrid));
 
 function showStageUI() {
+  html.classList.add("lineup-view");
   uiEl.hidden = false;
 }
 
@@ -217,7 +229,7 @@ function arrive() {
 if (direct) {
   arrive();
   openTeam(directTeam(),{write:false,focus:false,instant:true});
-  grid.update({draw:99,camera:new THREE.PerspectiveCamera(),anchors:TEAMS.map(()=>new THREE.Vector3()),hot:-1});
+  grid.update();
 }
 addEventListener('popstate', () => {
   document.querySelectorAll('dialog[open]').forEach(d => d.close());
@@ -233,7 +245,7 @@ function fallback(reason) {
   html.classList.add('no-gl');
   html.dataset.fallback = reason;
   if (state.mode !== 'team' && state.mode !== 'drop') arrive();
-  grid.update({ draw: 99, camera: new THREE.PerspectiveCamera(), anchors: TEAMS.map(() => new THREE.Vector3()), hot: -1 });
+  grid.update();
 }
 
 async function boot() {
@@ -312,7 +324,7 @@ async function boot() {
   }
   floorU.uTexMatrix.value = reflection.textureMatrix;
 
-  const composer = new EffectComposer(renderer, { frameBufferType: bufferType, multisampling: q.msaa });
+  const composer = new EffectComposer(renderer, { frameBufferType: bufferType, multisampling: TEST && params.get('msaa') === '0' ? 0 : q.msaa });
   composer.addPass(new RenderPass(scene, camera));
   const bloom = new BloomEffect({ mipmapBlur: true, luminanceThreshold: 1.0, luminanceSmoothing: 0.3, intensity: 0.85, radius: 0.6, levels: 7, resolutionScale: q.bloomScale });
   const tone = new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC });
@@ -331,6 +343,32 @@ async function boot() {
   composer.addPass(finish);
 
   const anchors = stage.pods.map((p) => p.anchor);
+  // Redirect one existing truss fixture. The visible shaft and physical
+  // spotlight share a target, so the falloff reaches the selected upholstery.
+  const follow = arena.anim.spots[0];
+  const aim = new THREE.Vector3(), down = new THREE.Vector3(0,-1,0);
+  const blue = new THREE.Color(0x73dfff);
+  let wash = 0;
+  function trackSeat(i,dt,seq) {
+    if (!follow) return;
+    const wanted = i >= 0 && seq >= 2.4;
+    wash = MOTION ? damp(wash, Number(wanted), 5, dt) : Number(wanted);
+    if (wash < .001) return;
+    const { light, beam:b } = follow;
+    if (wanted) aim.lerp(stage.pods[i].anchor, MOTION ? 1 - Math.exp(-dt*6) : 1);
+    b.target.lerp(aim,wash);
+    b.dir.subVectors(b.target,b.pos);
+    b.len = b.dir.length();
+    b.dir.normalize();
+    b.beam.quaternion.setFromUnitVectors(down,b.dir);
+    b.head.quaternion.copy(b.beam.quaternion);
+    b.beam.scale.setScalar(b.len);
+    b.beam.material.uniforms.uColor.value.lerp(blue,wash);
+    b.beam.material.uniforms.uIntensity.value *= 1 - wash*.34;
+    light.target.position.copy(b.target);
+    light.color.copy(b.color).lerp(blue,wash);
+    light.intensity *= 1 - .55*wash;
+  }
 
   // arcs off the trophy itself: from a ring into the core, or from a ring out to a desk
   const from = new THREE.Vector3();
@@ -374,7 +412,7 @@ async function boot() {
     if (!force && w === lastW && Math.abs(h - lastH) < 2) return;
     lastW = w;
     lastH = h;
-    const dpr = q.dpr * gov.current.res;
+    const dpr = (TEST && params.has('dpr') ? Math.max(.25, Number(params.get('dpr')) || 1) : q.dpr) * gov.current.res;
     renderer.setPixelRatio(dpr);
     composer.setSize(w, h, false);
     camera.aspect = w / h;
@@ -435,8 +473,8 @@ async function boot() {
 
     if (state.mode === 'dive' && seq >= diveFor) state.mode = 'stage';
     skipEl.hidden = state.mode !== 'dive';
-    if (seq >= 2.2 && uiEl.hidden) showStageUI();
-    if (seq >= 3.4) uiEl.classList.add('show-head');
+    if (seq >= diveFor && uiEl.hidden) showStageUI();
+    if (seq >= 3.05) uiEl.classList.add('show-head');
 
     const focusDist = rig.apply(camera, elapsed, { time, pointer, motion: MOTION });
 
@@ -445,6 +483,7 @@ async function boot() {
     const surge = dropT < 0 || !MOTION ? 0 : dropT < 0.9 ? dropT / 0.9 : Math.exp(-(dropT - 0.9) * 1.3);
     if (dropT >= 0.9 && !secondPulse) { secondPulse = true; trophy.pulse(time); }
 
+    const selection = state.mode === 'team' ? state.team : state.mode === 'stage' ? grid.current : -1;
     // stations: faint standby at the gate, then a power-up chain as you arrive
     stage.pods.forEach((p) => {
       const at = 1.0 + BOOT_ORDER.indexOf(p.i) * 0.14;
@@ -457,12 +496,12 @@ async function boot() {
         sparks.strikePod(p, { light: false });
       }
       p.slot.uniforms.uDraw.value = seq < 0 ? clamp01((elapsed - 1.2) / 1.6) : 1;
-      const lit = state.hover === p.i || state.team === p.i;
+      const lit = selection === p.i;
       // a wave runs round the stations as the drop hits
       const wave = surge * Math.max(0, Math.sin(dropT * 9 - BOOT_ORDER.indexOf(p.i) * 0.7));
       p.hot = (direct && elapsed < .1) || !MOTION ? Number(lit) : Math.max(damp(p.hot, lit ? 1 : 0, 9, dt), wave);
     });
-    stage.update({ time, motion });
+    stage.update({ time: MOTION ? time : 0, motion, selection });
     const lit = clamp01(direct ? 1 : elapsed - 0.8) * (0.35 + 0.65 * clamp01((seq - 0.8) / 1.8));
     const fill = state.mode === 'team' && featured >= 0 ? stage.pods[featured].hot : 0;
     arena.M.chair.color.setRGB(.014+.026*fill,.017+.034*fill,.031+.046*fill);
@@ -494,6 +533,7 @@ async function boot() {
 
     const power = powerAt(elapsed + (direct ? 12 : 0), !MOTION);
     arena.update({ time, power, motion, camera, viewHeight: viewH, pixelRatio: renderer.getPixelRatio() });
+    trackSeat(selection,dt,seq);
     const house = arena.anim.crowd.material.uniforms;
     house.uScale.value *= 1 + 2.55*fill;
     house.uAccent.value.setHex(ACCENT.hex).lerp(ice,fill);
@@ -516,7 +556,7 @@ async function boot() {
     reflFrame++;
     if (reflFrame % q.reflEvery === 0 || reflFrame < 3) reflection.update(scene, camera, arena.floor, q.reflHide ? reflHide : []);
     composer.render(dt);
-    if (!uiEl.hidden && state.mode !== 'team') grid.update({ draw: seq - 2.5, camera, anchors, hot: state.hover });
+    if (state.mode === 'stage') grid.update({ camera, anchors });
   }
   let reflFrame = 0;
 
@@ -586,6 +626,7 @@ async function boot() {
     window.__hr = {
       quality: q,
       state,
+      frame: () => ({ position:camera.position.toArray(), target:aim.toArray(), hot:stage.pods.map(p=>p.hot), selected:grid.current, wash }),
       view(name, angle) { rig.go(name === 'team' ? set.team(angle) : set[name], clock, 0); },
       shot(th, r, y, look, fov = 40) { rig.go({ th, r, y, lx: look[0], ly: look[1], lz: look[2], fov, lift: 0 }, clock, 0); },
       sparks: () => sparks.stats(),
