@@ -148,11 +148,11 @@ function slotMaterial(accentColor) {
   });
 }
 
-export function buildDuoStage({ accent, accentCss, materials: M, detail = 1, badge = null }) {
+export function buildDuoStage({ accent, accentCss, materials: M, detail = 1, badge = null, closeLens = false }) {
   const root = new THREE.Group();
   // real-world hardware: racing chairs, thin-bezel monitors, keycap keyboards, mice on stitched mats
   const chairParts = gamingChair({ detail });
-  const desk = gamingDeskSet({ detail });
+  const desk = gamingDeskSet({ detail, headset: !closeLens });
 
   // one merged geometry per material for a whole desk, instanced ten times
   const shift = (geos, x, y, z, ry = 0) => geos.map((g0) => {
@@ -310,7 +310,7 @@ export function buildDuoStage({ accent, accentCss, materials: M, detail = 1, bad
   // power: 0..1 per station, draw: 0..1 floor outline, hot: 0..1 highlight
   const ice = new THREE.Color(0x34dbff), violet = new THREE.Color(accent);
   // A single set of accessories travels with the active camera.
-  const accessories = dressStation(pods[4].group, detail);
+  const accessories = dressStation(pods[4].group, detail,closeLens ? -.24 : .46);
   function update({ time, motion, selection, strike }) {
     const active = pods[selection];
     accessories.visible = !!active && active.hot > .02;
@@ -345,5 +345,5 @@ export function buildDuoStage({ accent, accentCss, materials: M, detail = 1, bad
     keyMat.color.setScalar(0.9 * keys / pods.length);
   }
 
-  return { root, pods, update };
+  return { root, pods, update, accessories };
 }

@@ -6,7 +6,7 @@ import { merge, rbox } from '../arena.js';
 import { leatherGrain, boxUV } from '../gear/esports.js';
 import { SEATS, CHAIR_Z } from './layout.js';
 
-export function dressStation(group, detail) {
+export function dressStation(group, detail, yaw=.46) {
   const alloy = [], soft = [], light = [], thread = [], weave = [];
   const seg = detail ? 32 : 16;
   const place = (g, x, y, z) => g.translate(x,y,z);
@@ -66,7 +66,7 @@ export function dressStation(group, detail) {
   // A real suspended headset. Band in the YZ plane, paired cushions, sliders,
   // aluminium ear shells, illuminated inlay and flexible microphone boom.
   const X=SEATS[0]-.206, Y=1.056, Z=CHAIR_Z+.308;
-  const hp = (g,u=0,v=0,w=0) => g.rotateY(.46).translate(X+u,Y+v,Z+w);
+  const hp = (g,u=0,v=0,w=0) => g.rotateY(yaw).translate(X+u,Y+v,Z+w);
   const local = (g,u,v,w) => hp(g.translate(u,v,w));
   const arc=(r,t) => new THREE.TorusGeometry(r,t,detail?8:5,seg,Math.PI).rotateY(Math.PI/2);
   alloy.push(local(arc(.126,.009),0,.085,0));
@@ -86,7 +86,7 @@ export function dressStation(group, detail) {
   soft.push(hp(tube([[.039,-.031,.111],[.073,-.086,.128],[.061,-.164,.096],[-.016,-.184,.069]],.004)));
   soft.push(local(rbox(.042,.015,.016,.006,1),-.019,-.184,.069));
   // Hanging cable follows the shoulder, then drops to the rear of the chair.
-  soft.push(tube([[X+.035,Y-.048,Z+.088],[X-.045,.89,Z+.119],[X-.109,.59,Z+.09],[X-.12,.334,Z-.046],[X-.117,.23,.75],[X-.126,.63,.23]],.004,22));
+  soft.push(tube([[X+.098*Math.sin(yaw),Y-.048,Z+.098*Math.cos(yaw)],[X-.045,.89,Z+.119],[X-.109,.59,Z+.09],[X-.12,.334,Z-.046],[X-.117,.23,.75],[X-.126,.63,.23]],.004,22));
   alloy.push(place(rbox(1.99,.029,.025,.004,1),0,.716,.368));
   light.push(place(new THREE.BoxGeometry(1.97,.003,.002),0,.703,.382));
   const grain=leatherGrain();

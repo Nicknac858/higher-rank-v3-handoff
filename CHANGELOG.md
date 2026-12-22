@@ -4,6 +4,15 @@ Newest first. Dates are 2026, Pacific time. "Owner" = Nick Young (Higher Rank).
 
 ---
 
+## astra/v6-floor — 22 Dec 2026
+
+### One continuous tournament camera
+
+- Replaced the mode switch in arena/arena.html with the live WebGL floor. In arena/src/arena6, camera.js takes the same lens from the approach through the chairs, hanging headset, player view and trophy. The camera follows the shortest arc around the stage and lifts above furniture. app.js and floor.css handle the roster, wheel, touch, keys, fullscreen, reduced motion, deep links and return controls. No labels float over the chairs. Visitors without WebGL 2 get a labeled fallback with the lineup.
+- world.js and workshop.js add shoulder cushions, sewn trim, earcup hardware, more directional highlights, crisper floor reflections, a restrained LED ribbon and depth of field on capable PCs. The optional closeLens setting in src/tournament/{stage,station05}.js turns the boom headset toward the camera. Shared geometry keeps a headset on every desk's chair. V4 defaults remain available. The arena now loads about 289 KB of compressed script up front in place of V5's optional 3D download. The four cinematic pictures are no longer loaded for the live arena.
+- Built with npm run build and created a read-only public build and offline package. Verified the extracted offline arena in Chromium with networking disabled. The standalone preview omits invite submissions and contact links. The existing site, V4 and V5 have separate checkpoints.
+- Ran tools/check_camera6.mjs for 60,456 camera samples and tools/check_arena6.py on desktop and phone sizes with SwiftShader. Checked all 20 chair targets, headset, player view, trophy, gestures, roster, status, orbit and the WebGL fallback. Checked control layout at 12 additional sizes, including small landscape phones. Passed the intro (5), seam (20), team navigation (10), trophy (10) and Command Center (68 with sampled motion) checks. No physical phone or GPU benchmarks.
+
 ## astra/v5-arena — 21 Dec 2026
 
 ### Tournament floor and player view
