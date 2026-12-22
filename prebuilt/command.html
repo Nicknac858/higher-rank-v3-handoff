@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#000000" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="robots" content="noindex" />
+    <title>Higher Rank Command Center</title>
+    <meta name="claude:search" content="The Higher Rank Command Center: a 3D glass production booth high on the upper ring of an esports arena, looking down through the glass at the stage, the lighting rig and the crowd. A dark control room with console desks, ceiling light lines and a glass floor strip. Part of the Higher Rank website, like a broadcast control room or press box." />
+    <meta name="description" content="Inside the Higher Rank Command Center: a glass production booth high over the arena, where the show is run." />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <!-- link previews (Messages, Slack, Discord, email) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Higher Rank" />
+    <meta property="og:title" content="Higher Rank Command Center" />
+    <meta property="og:description" content="A glass production booth high over the arena, where the show is run." />
+    <meta property="og:url" content="https://higher-rank-tournament.vercel.app/command.html" />
+    <meta property="og:image" content="https://higher-rank-tournament.vercel.app/og/command.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="module" crossorigin src="./assets/command-dUzIz0ZA.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/seam-ClGAggAj.js">
+    <link rel="stylesheet" crossorigin href="./assets/seam-GVnlCIeo.css">
+    <link rel="stylesheet" crossorigin href="./assets/command-mVDFxTda.css">
+  </head>
+  <body class="command">
+    <canvas id="gl" aria-hidden="true"></canvas>
+    <div class="cc-shade" aria-hidden="true"></div>
+
+    <header class="nav">
+      <a class="brand" href="./index.html" aria-label="Higher Rank, back to the main site">
+        <svg class="mark" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 9.2 10 3.6l8 5.6v3.1l-8-5.6-8 5.6zM2 14.9l8-5.6 8 5.6V18l-8-5.6L2 18z" /></svg>
+        <span>Higher Rank</span>
+      </a>
+      <nav class="menu" aria-label="Primary">
+        <a class="back" href="./index.html">Main site</a>
+        <a class="to-tourney hot" href="./tournament.html#enter"><span class="hot-edge" aria-hidden="true"></span><span class="live-dot" aria-hidden="true"></span>Tournament</a>
+        <a class="cta quiet" href="./index.html#contact">Contact</a>
+      </nav>
+    </header>
+
+    <main id="main">
+      <section class="cc-head" aria-labelledby="cc-title">
+        <h1 id="cc-title" class="cc-title" aria-label="Command Center">
+          <span class="cc-line" aria-hidden="true"><span class="depth">Command</span><span class="face">Command</span></span>
+          <span class="cc-line" aria-hidden="true"><span class="depth">Center</span><span class="face">Center</span></span>
+        </h1>
+        <p class="cc-sub"><span class="cc-led" aria-hidden="true"></span>Where the tournament is run.</p>
+        <nav class="cc-desks" aria-label="Desks in the booth">
+          <button class="btn ghost" type="button" data-desk="live-content"><span class="cc-dot" aria-hidden="true"></span>Broadcast</button>
+          <button class="btn ghost" type="button" data-desk="marketing"><span class="cc-dot" aria-hidden="true"></span>Sponsors</button>
+          <button class="btn ghost" type="button" data-desk="logistics"><span class="cc-dot" aria-hidden="true"></span>Run of show</button>
+        </nav>
+        <p class="cc-hint" aria-hidden="true"><span class="cc-hint-fine">Scroll to walk the room<span class="cc-hint-look"> · move the mouse to look around</span></span><span class="cc-hint-touch">Swipe up to walk the room<span class="cc-hint-look"> · drag sideways to look around</span></span></p>
+      </section>
+
+      <!-- labels over the desks in the room: each shows only while the pointer is on its desk (placed by the 3D view; the buttons above are the way in for keyboards, phones and screen readers) -->
+      <div class="cc-markers" aria-hidden="true">
+        <button class="cc-marker" type="button" tabindex="-1" data-desk="live-content"><span class="cc-ring"></span><span class="cc-tag">Broadcast</span></button>
+        <button class="cc-marker" type="button" tabindex="-1" data-desk="marketing"><span class="cc-ring"></span><span class="cc-tag">Sponsors</span></button>
+        <button class="cc-marker" type="button" tabindex="-1" data-desk="logistics"><span class="cc-ring"></span><span class="cc-tag">Run of show</span></button>
+      </div>
+
+      <!-- the briefs: how this tournament is broadcast, where a sponsor appears, how the night is run. Facts only. -->
+      <section class="cc-brief" id="brief-live-content" data-desk="live-content" data-side="right" aria-labelledby="brief-live-content-title" hidden>
+        <p class="cc-brief-where"><span class="cc-led" aria-hidden="true"></span>Video desk</p>
+        <h2 id="brief-live-content-title" tabindex="-1">Broadcast</h2>
+        <p class="cc-lead">Every round goes out live from this desk.</p>
+        <ul>
+          <li>Five cameras on the stage, the rig and the crowd.</li>
+          <li>Replays and graphics made for this tournament.</li>
+          <li>Everything recorded for clips after the final.</li>
+        </ul>
+        <div class="cc-brief-actions">
+          <button class="btn ghost cc-next" type="button">Next: Sponsors</button>
+          <button class="cc-back" type="button">Back to the booth</button>
+        </div>
+      </section>
+      <section class="cc-brief" id="brief-marketing" data-desk="marketing" data-side="left" aria-labelledby="brief-marketing-title" hidden>
+        <p class="cc-brief-where"><span class="cc-led" aria-hidden="true"></span>Streaming desk</p>
+        <h2 id="brief-marketing-title" tabindex="-1">Sponsors</h2>
+        <p class="cc-lead">Where a sponsor's brand shows up.</p>
+        <p class="cc-where">Seen on the stream, on the banner ring and screens over the stage, and in highlight clips.</p>
+        <ul class="cc-slots" data-sponsors></ul>
+        <div class="cc-brief-actions">
+          <a class="btn primary" href="./index.html#contact">Ask about sponsoring</a>
+          <button class="btn ghost cc-next" type="button">Next: Run of show</button>
+          <button class="cc-back" type="button">Back to the booth</button>
+        </div>
+      </section>
+      <section class="cc-brief" id="brief-logistics" data-desk="logistics" data-side="left" aria-labelledby="brief-logistics-title" hidden>
+        <p class="cc-brief-where"><span class="cc-led" aria-hidden="true"></span>Producer's desk</p>
+        <h2 id="brief-logistics-title" tabindex="-1">Run of show</h2>
+        <p class="cc-lead">The whole night is run from this desk.</p>
+        <ul>
+          <li>Zero Build duos, invite only: 20 players in 10 teams.</li>
+          <li>One minute-by-minute plan the whole crew works from.</li>
+          <li>Talkback to stage, cameras and stream.</li>
+        </ul>
+        <div class="cc-brief-actions">
+          <a class="btn primary" href="./tournament.html#enter">See the teams</a>
+          <button class="btn ghost cc-next" type="button">Next: Broadcast</button>
+          <button class="cc-back" type="button">Back to the booth</button>
+        </div>
+      </section>
+    </main>
+
+  </body>
+</html>

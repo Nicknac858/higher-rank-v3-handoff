@@ -1,0 +1,82 @@
+# Changelog / patch notes
+
+Newest first. Dates are 2026, Pacific time. "Owner" = Nick Young (Higher Rank).
+
+---
+
+## 3.0 — approved 21 Dec  (this copy; original commit `df2ae29`)
+
+Goal: bring the site closer to the realism of the owner's proposal artwork.
+
+- **Championship cup** (`src/tournament/cup.js`): the trophy from the proposal, built in 3D — a
+  six-sided faceted blue crystal inside polished chrome (blade ribs rising into horns, chevron bands,
+  crossed bands at the waist), turned chrome stem, black marble base with a name collar. It turns
+  slowly; cracks inside the crystal fire like blue lightning, each on its own clock. Electric-blue arcs
+  jump between the horn tips. Chrome reflects its own sharp studio environment. The cup also stands on
+  the home page stage and is visible from the Command Center. The old "Reactor" trophies are kept
+  behind `?reactor=1..4`.
+- **Director's console in the Command Center** (`src/command/gear.js` `productionSwitcher`,
+  `stations.js`, `screens.js`): a large production switcher with three rows of backlit bus keys
+  (programme red / preview teal follow the live camera cuts), function keys and keypad on their own
+  clocks, a T-bar that moves on mixes; a vectorscope and a waveform monitor; a bigger monitor wall. The
+  overview camera now sits at the director's seat. On wide screens the heading moved to the top left so
+  it no longer covers the console.
+- **Shallow focus** on the tournament page (full-profile desktops only): the stage stays sharp, the far
+  hall softens. White light bars on both ends of every tournament desk.
+- Home page: "The prize" glass pane rests higher and to the side so the real cup shows.
+- Fixed: the team-view hint text had taken the paragraph's size.
+
+## 2.1 — quality pass, 19 Dec  (`f952ac6` … `a5fa16e`)
+
+- Crisper LED text: white content on the overhead screens, ticker and stage band is capped below the
+  glow threshold so letters keep hard edges (`ledMaterial({ clamp })`).
+- The ring around the arena became a broadcast display: coloured panels (blue / violet / magenta /
+  cyan), a gold trophy and rank chevrons between messages, frame lines, an occasional light sweep.
+- Fuller stands: the upper tier faintly lit, phone camera flashes on independent clocks, warm aisle
+  step lights, light lines at the top of the building. Drawn with the crowd: no extra cost.
+- **Team-to-team navigation** on the tournament page: Prev / Next buttons named after the neighbouring
+  teams, arrow keys, scroll (one gesture = one team), swipe; goes all the way round and wraps.
+
+## 2.0 — 13–14 Dec  (`3ac6059` … `543887d`, approved as the 2.1 starting point)
+
+- **Event flow on the home page:** the stops became The prize / The players / The backers / Want in?
+  (it used to pitch web design and marketing). "Want in?" has Request an invite and Become a sponsor
+  (email). Banner ring: HIGHER RANK · ZERO BUILD · DUOS · INVITE ONLY · SPONSOR SLOTS OPEN.
+- Intro: the "Enter the Arena" button and the crowd sound were removed (people said it broke the flow);
+  the walkout video now plays by itself, silent, on the first visit of a session.
+- Sponsor slots: `src/sponsors.js` feeds the home "backers" pane, the Command Center Sponsors brief and
+  a sponsor plate cycling on the booth's programme monitor. Higher Rank presenting; clan partner and
+  esports partner "To be announced"; two local "Sponsor slot open".
+- Command Center cleanup: camera pulled back, smaller heading, desk labels only on hover, desks renamed
+  Broadcast / Sponsors / Run of show with short briefs. Then **look-around** (view follows the mouse /
+  a finger drag) and **walk-through** (scroll / swipe / arrow keys glide desk to desk; one gesture = one step).
+- Stage: rounded metal lip with an LED channel underneath and light spilling onto the step and floor;
+  soft contact shadows under every desk and chair; a pool of light in front of each tournament station.
+- A realism test (offline path-traced render of the booth, tools in `arena/tools/lab/realism/`) showed
+  that shapes, surfaces and grounding matter more than lighting alone; that guided 2.x and 3.0.
+
+## 1.0 — approved 13 Dec  (`eb1f606`)
+
+Built 26 Nov – 13 Dec:
+- **The Arena** home page: round esports stage under a centre-hung halo of LED screens, lighting truss
+  with moving beams, reflective floor, a bowl of crowd lights; scrolling moves the camera while glass
+  panes swing through the frame. Glass nav and buttons; 3D HIGHER RANK title with a light sweep.
+  Device profiles (full / light for built-in graphics / phone), frame-rate governor, poster fallback,
+  reduced motion.
+- **Tournament page** (from 3 Dec): click to zoom into the centre stage, a grid for ten teams of two,
+  each card tied to its chairs, a trophy in the middle, electric sparks by the monitors and chairs,
+  "Drop in" burst. Teams 1–4 confirmed.
+- **Walkout intro** (8–9 Dec): a title-fight style walk into the arena, pre-rendered as video (PC and
+  phone cuts).
+- **Command Center** (9–12 Dec): the production booth above the arena — consoles, cameras, live feeds of
+  the arena on a monitor wall, streaming and producer desks; click a workstation to zoom in and read a
+  brief. Reached from the home page by a fly-up transition.
+- Organic pass, step 1 (12 Dec): "light seam" buttons (words on a line of light, frosted glass rises on
+  hover), the Reactor trophy, fractal branching lightning, deeper headings and seat plates.
+
+---
+
+## Branch log for this repository
+
+- `main` — version 3.0 as handed over on 21 Dec 2026. Keep it unchanged.
+- (add your branches below, newest first, with what changed and what you checked)

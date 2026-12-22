@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#000000" />
+    <meta name="color-scheme" content="dark" />
+    <!-- concept preview with placeholder footage: keep it out of search results until launch -->
+    <meta name="robots" content="noindex" />
+    <title>Higher Rank — Zero Build duos tournament</title>
+    <meta name="claude:search" content="The Higher Rank tournament site: a short walk into a lit esports arena, then a live 3D arena home page that scrolls through the prize, the players and the backers of an invite-only Zero Build duos tournament, with links to the tournament stage and the Command Center booth." />
+    <meta name="description" content="An invite-only Zero Build duos tournament: twenty players, ten teams, one trophy. Produced by Higher Rank." />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <!-- link previews (Messages, Slack, Discord, email) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Higher Rank" />
+    <meta property="og:title" content="Higher Rank" />
+    <meta property="og:description" content="An invite-only Zero Build duos tournament: twenty players, ten teams, one trophy. Produced by Higher Rank." />
+    <meta property="og:url" content="https://higher-rank-tournament.vercel.app/" />
+    <meta property="og:image" content="https://higher-rank-tournament.vercel.app/og/home.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script>
+      // Walkout intro: plays by itself (no button, no sound) on the first visit this session, motion allowed, no deep link. ?walk forces it, ?nowalk skips it.
+      (function () {
+        try {
+          var d = document.documentElement, q = new URLSearchParams(location.search), force = q.has('walk');
+          if (q.has('test') || q.has('poster') || q.has('nowalk')) return;
+          if (!force && (matchMedia('(prefers-reduced-motion: reduce)').matches || location.hash.length > 1 || sessionStorage.getItem('hr-walked'))) return;
+          d.classList.add('wo', 'wo-hold');
+        } catch (e) { /* storage blocked: no intro */ }
+      })();
+    </script>
+    <script type="module" crossorigin src="./assets/index-Ba-h9iZC.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/seam-ClGAggAj.js">
+    <link rel="stylesheet" crossorigin href="./assets/seam-GVnlCIeo.css">
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <div class="wo-layer" id="walkout" role="dialog" aria-modal="true" aria-label="Higher Rank intro">
+      <video class="wo-video" playsinline preload="none" aria-hidden="true"></video>
+      <div class="wo-ui">
+        <div class="wo-top">
+          <span class="wo-brand">
+            <svg class="mark" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 9.2 10 3.6l8 5.6v3.1l-8-5.6-8 5.6zM2 14.9l8-5.6 8 5.6V18l-8-5.6L2 18z" /></svg>
+            <span>Higher Rank</span>
+          </span>
+          <button class="wo-skip" type="button">Skip intro</button>
+        </div>
+      </div>
+    </div>
+    <canvas id="gl" aria-hidden="true"></canvas>
+    <div class="poster" aria-hidden="true"></div>
+    <div class="veil veil-bottom" aria-hidden="true"></div>
+    <div class="veil veil-side" aria-hidden="true"></div>
+    <div class="probe" aria-hidden="true"></div>
+
+    <header class="nav">
+      <a class="brand" href="#top" aria-label="Higher Rank, back to top">
+        <svg class="mark" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 9.2 10 3.6l8 5.6v3.1l-8-5.6-8 5.6zM2 14.9l8-5.6 8 5.6V18l-8-5.6L2 18z" /></svg>
+        <span>Higher Rank</span>
+      </a>
+      <nav class="menu" aria-label="Primary">
+        <span class="menu-pill" aria-hidden="true"></span>
+        <a class="to-command" href="./command.html"><svg class="go" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 3h7.5v7.5h-1.7V5.9l-6.9 6.9-1.2-1.2 6.9-6.9H5.5z"/></svg>Command Center</a>
+        <a href="#events" data-section="events">The event</a>
+        <a class="to-tourney hot" href="./tournament.html#enter"><span class="hot-edge" aria-hidden="true"></span><span class="live-dot" aria-hidden="true"></span>Tournament</a>
+        <a class="cta quiet" href="#contact">Contact</a>
+        <span class="menu-progress" aria-hidden="true"></span>
+      </nav>
+    </header>
+
+    <main id="main">
+      <section class="hero" id="top" aria-labelledby="hero-title">
+        <div class="hero-row">
+          <div class="hero-copy">
+            <p class="lede">An invite-only Zero Build duos tournament. Twenty players, ten teams, one trophy. Produced by Higher Rank.</p>
+            <div class="actions">
+              <a class="btn hot" href="./tournament.html#enter"><span class="hot-edge" aria-hidden="true"></span><span class="live-dot" aria-hidden="true"></span>Enter the Tournament</a>
+              <a class="btn ghost to-command" href="./command.html"><svg class="go" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 3h7.5v7.5h-1.7V5.9l-6.9 6.9-1.2-1.2 6.9-6.9H5.5z"/></svg>Command Center</a>
+            </div>
+          </div>
+          <p class="scroll" aria-hidden="true">Scroll</p>
+        </div>
+        <h1 class="giant" id="hero-title" aria-label="Higher Rank">
+          <span class="fit fit-one" data-fit aria-hidden="true"><span class="depth">Higher Rank</span><span class="face">Higher Rank</span></span>
+          <span class="fit-two" aria-hidden="true"><span class="fit" data-fit><span class="depth">Higher</span><span class="face">Higher</span></span><span class="fit" data-fit><span class="depth">Rank</span><span class="face">Rank</span></span></span>
+        </h1>
+      </section>
+
+      <section class="services" id="services" aria-label="The event">
+        <div class="pin">
+          <article class="svc" data-svc="0" data-kind="events">
+            <h2 class="solid" data-text="The prize"><span class="face">The prize</span></h2>
+            <p>One trophy, on the centre stage. Zero Build duos, invite only.</p>
+            <a class="arena-tab" href="./tournament.html#enter">
+              <span class="tab-halo" aria-hidden="true"></span>
+              <span class="tab-shine" aria-hidden="true"></span>
+              <svg class="cup" viewBox="0 0 48 64" aria-hidden="true">
+                <defs>
+                  <linearGradient id="cup-crystal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3e6ff"/><stop offset="0.45" stop-color="#c04bff"/><stop offset="1" stop-color="#5a00a8"/></linearGradient>
+                  <linearGradient id="cup-band" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8cc6ff"/><stop offset="0.5" stop-color="#ffffff"/><stop offset="1" stop-color="#ff3d9a"/></linearGradient>
+                </defs>
+                <path class="spire" d="M24 2 L30 20 L28 44 L20 44 L18 20 Z" fill="url(#cup-crystal)"/>
+                <path d="M24 14 L36 22 L36 27 L24 19 L12 27 L12 22 Z" fill="url(#cup-band)"/>
+                <path d="M24 23 L34 30 L34 34.5 L24 27.5 L14 34.5 L14 30 Z" fill="url(#cup-band)" opacity="0.9"/>
+                <path d="M24 31 L32 37 L32 41 L24 35 L16 41 L16 37 Z" fill="url(#cup-band)" opacity="0.8"/>
+                <path d="M15 46 H33 L36 53 H12 Z" fill="#2a1f40" stroke="#9d00ff" stroke-width="1.2"/>
+                <path d="M10 55 H38 L40 62 H8 Z" fill="#1a1328" stroke="#2f7dff" stroke-width="1.2"/>
+              </svg>
+              <span class="tab-words">
+                <span class="tab-title">Enter the arena</span>
+                <span class="tab-sub">Zero Build duos tournament, invite only</span>
+              </span>
+            </a>
+          </article>
+          <article class="svc" data-svc="1" data-kind="marketing">
+            <h2 class="solid" data-text="The players"><span class="face">The players</span></h2>
+            <p>Ten duos, twenty seats. Four teams are locked in and the rest are being filled.</p>
+            <a class="svc-link" href="./tournament.html#enter">See the teams</a>
+          </article>
+          <article class="svc" data-svc="2" data-kind="web">
+            <h2 class="solid" data-text="The backers"><span class="face">The backers</span></h2>
+            <p>Presented by Higher Rank, with a clan partner and an esports partner to be announced. Two sponsor slots are open.</p>
+            <a class="svc-link" href="#contact">Become a sponsor</a>
+          </article>
+        </div>
+        <span class="anchor" id="events" aria-hidden="true"></span>
+      </section>
+
+      <section class="close" id="contact" aria-labelledby="close-title">
+        <div class="close-inner">
+          <h2 id="close-title" class="solid" data-text="Want in?"><span class="face">Want in?</span></h2>
+          <p>Players: ask for an invite. Brands: two sponsor slots are open.</p>
+          <div class="actions">
+            <a class="btn primary" href="mailto:N.Young@HigherRankMedia.com?subject=Tournament%20invite%20request">Request an invite</a>
+            <a class="btn ghost" href="mailto:N.Young@HigherRankMedia.com?subject=Tournament%20sponsorship">Become a sponsor</a>
+            <a class="email" href="mailto:N.Young@HigherRankMedia.com">N.Young@HigherRankMedia.com</a>
+          </div>
+        </div>
+        <footer class="foot">
+          <span>© 2026 Higher Rank</span>
+          <span>Sponsor slots marked open are placeholders.</span>
+        </footer>
+      </section>
+    </main>
+
+    <div class="portal" aria-hidden="true">
+      <div class="portal-shaft"></div>
+      <div class="portal-card">
+        <svg class="portal-mark" viewBox="0 0 20 20"><path d="M2 9.2 10 3.6l8 5.6v3.1l-8-5.6-8 5.6zM2 14.9l8-5.6 8 5.6V18l-8-5.6L2 18z" /></svg>
+        <span class="portal-title">Command Center</span>
+        <span class="portal-line"></span>
+      </div>
+    </div>
+
+  </body>
+</html>
