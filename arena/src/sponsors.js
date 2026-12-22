@@ -5,6 +5,6 @@ export const SPONSORS = [
   { tier: 'Presented by', name: 'Higher Rank' },
   { tier: 'Clan partner', name: null, open: 'To be announced' },
   { tier: 'Esports partner', name: null, open: 'To be announced' },
-  { tier: 'Local partner', name: null, open: 'Sponsor slot open' },
-  { tier: 'Local partner', name: null, open: 'Sponsor slot open' },
+  { tier: 'Local partner', name: null, open: 'Sponsor slot open', available: true },
+  { tier: 'Local partner', name: null, open: 'Sponsor slot open', available: true },
 ];

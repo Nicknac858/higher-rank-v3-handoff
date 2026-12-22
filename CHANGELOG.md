@@ -6,6 +6,12 @@ Newest first. Dates are 2026, Pacific time. "Owner" = Nick Young (Higher Rank).
 
 ## astra/arena-realism — 21 Dec 2026
 
+### Sponsor placement preview
+
+- The Sponsors desk now opens on an available local placement. Each choice updates a feed overlay, programme identifier, stage fascia and arena ribbon together. Closing the desk restores the rotation. Availability is explicit in `src/sponsors.js`. No names, rates or dates added.
+- Changed `arena/command.html`, `arena/src/arena.js` and `arena/src/command/{briefs,main,screens,stations,style.css}`. The selection reuses one extra 2048 × 128 texture and releases it on change or exit. No extra camera feed.
+- Built and compared the local opening and Higher Rank in desktop and mobile renders. Tightened the phone sheet so the inquiry action is easier to reach. Fallback shows the slot list without preview controls.
+
 ### Director’s desk and phone view
 
 - Replaced the flat lights with moulded, labelled, illuminated caps over black wells. Added engraved scales, knob skirts, a guided T-bar, brushed finish and elongated spills in `arena/src/command/{gear,switcherSurface,room}.js`. The same switcher state drives red programme and cyan preview keys. One shared atlas and one engraved faceplate add one opaque surface without per-key draw calls.

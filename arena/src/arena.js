@@ -1079,7 +1079,22 @@ export function buildArena({ quality, renderer, accent = null, booths = true, wa
     }
   }
 
-  return { root, anim, floor, update, M };
+  // Update only on selection. Both displays share the same preview texture,
+  // then restore their original maps as soon as the director leaves the desk.
+  let activeSlot = null;
+  let slotMap = null;
+  function previewSponsor(sp) {
+    if (activeSlot === sp) return;
+    activeSlot = sp;
+    slotMap?.dispose();
+    slotMap = sp ? makeDisplayTexture({
+      items: [sp.tier.toUpperCase(), (sp.name || sp.open).toUpperCase()],
+      width: 2048, height: 128,
+    }) : null;
+    ribbon.material.uniforms.map.value = slotMap || ribbonTex;
+    fascia.material.uniforms.map.value = slotMap || fasciaTex;
+  }
+  return { root, anim, floor, update, M, previewSponsor };
 }
 
 // Studio-style environment so metal and lacquer pick up believable highlights.

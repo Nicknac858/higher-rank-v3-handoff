@@ -467,6 +467,8 @@ async function boot() {
     tiltTitle(time);
     // the show below is already running when you arrive
     const power = powerAt(elapsed + 8, !MOTION);
+    const preview = briefsUI?.preview ?? null;
+    arena.previewSponsor(preview);
     arena.update({ time, power, motion: MOTION ? 1 : 0, camera, viewHeight: viewH, pixelRatio: renderer.getPixelRatio() });
     cup.update({ time, dt, rise: 1, ignite: 1, surge: 0, motion: MOTION ? 1 : 0 });
     arena.anim.pedestalBeam.material.uniforms.uIntensity.value *= 0.12;
@@ -477,7 +479,7 @@ async function boot() {
     // its projection is anchored in the world, so a mirror a few frames old still lines up.)
     const gliding = cam.k < 1;
     const sw = feeds.update(time, { cam: camera, budget: gliding ? 0 : gov.step >= 2 ? 1 : undefined });
-    stations.update({ time, dt, sw, crowd: power.waveOn || 0, force: primeFeeds });
+    stations.update({ time, dt, sw, preview, crowd: power.waveOn || 0, force: primeFeeds });
     primeFeeds = false;
     room.update({ time, camera, clear: 1, lightsOn: 1 });
     desks.update({ dt, hover: hoverKey || markerHover, open: cam.open });

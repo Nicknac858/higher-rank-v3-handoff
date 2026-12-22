@@ -11,6 +11,19 @@ export function initBriefs({ gl: glAtStart }) {
   const buttons = new Map([...document.querySelectorAll('.cc-desks [data-desk]')].map((el) => [el.dataset.desk, el]));
   let open = null;
   let opener = null;
+  const slots = [...document.querySelectorAll('[data-sponsors] button')];
+  let selected = Math.max(0, SPONSORS.findIndex(sp => !sp.name && sp.available));
+  function select(index) {
+    selected = index;
+    slots.forEach((b, i) => b.setAttribute('aria-pressed', String(i === index)));
+  }
+  slots.forEach((b, i) => b.addEventListener('click', () => select(i)));
+  select(selected);
+  function availability() {
+    for (const button of slots) button.disabled = !gl;
+    document.querySelector('.cc-preview-help').hidden = !gl;
+  }
+  availability();
 
   function show(key) {
     key = briefs.has(key) ? key : null;
@@ -57,8 +70,9 @@ export function initBriefs({ gl: glAtStart }) {
   return {
     request,
     get open() { return open; },
+    get preview() { return open === 'marketing' ? SPONSORS[selected] : null; },
     // the 3D view went away (context lost): from now on the buttons open the briefs directly
-    useGl(v) { gl = v; if (!v) show(null); },
+    useGl(v) { gl = v; availability(); if (!v) show(null); },
   };
 }
 
@@ -72,7 +86,12 @@ for (const ul of document.querySelectorAll('[data-sponsors]')) {
     const name = document.createElement('span');
     name.className = sp.name ? 'cc-name' : 'cc-name is-open';
     name.textContent = sp.name || sp.open;
-    li.append(tier, name);
+    const button = document.createElement('button');
+    button.type = 'button';
+    const matching = SPONSORS.filter(slot => slot.tier === sp.tier);
+    if (matching.length > 1) tier.textContent += ' ' + (matching.indexOf(sp) + 1);
+    button.append(tier, name);
+    li.append(button);
     ul.append(li);
   }
 }

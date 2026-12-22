@@ -92,6 +92,21 @@ function walker(seed, lo, hi, step) {
 // ---------- overlays (transparent where the camera picture shows through) ----------
 
 export const overlays = {
+  sponsorMonitor(g, W, H, s) {
+    g.clearRect(0, 0, W, H);
+    const sp = s.preview;
+    pill(g, sp ? 'PLACEMENT PREVIEW' : 'CLEAN FEED · REC', 22, 20, sp ? '#174cbe' : RED, { size: 20 });
+    if (!sp) return;
+    // The camera underneath keeps cutting. This overlay never paints onto the feed itself.
+    const x = 28, y = H - 143;
+    g.fillStyle = 'rgba(2,6,23,0.91)';
+    g.fillRect(x, y, W - 2*x, 114);
+    g.fillStyle = '#68ccff';
+    g.fillRect(x, y, 6, 114);
+    chevrons(g, x+26, y+30, 48, s.accent);
+    label(g, sp.tier.toUpperCase(), x+102, y+38, { size: 23, color: '#94d6ff' });
+    label(g, (sp.name || sp.open).toUpperCase(), x+102, y+87, { size: 38, color: INK, font: DISPLAY, weight: 800 });
+  },
   // the programme monitor: what is going out
   program(g, W, H, s) {
     g.clearRect(0, 0, W, H);
@@ -110,7 +125,7 @@ export const overlays = {
     label(g, 'HIGHER RANK', W - m - 58, H - m - 22, { size: 22, color: INK, font: DISPLAY, weight: 800, align: 'right' });
     // the sponsor bug: each backer's slot in turn (open slots are shown as open, dashed)
     {
-      const sp = SPONSORS[Math.floor((s.t || 0) / 6) % SPONSORS.length];
+      const sp = s.preview || SPONSORS[Math.floor((s.t || 0) / 6) % SPONSORS.length];
       const open = !sp.name;
       const bw = W * 0.3; const bh = 62; const bx = (W - bw) / 2; const by = m - 6;
       g.fillStyle = 'rgba(8,8,16,0.78)';

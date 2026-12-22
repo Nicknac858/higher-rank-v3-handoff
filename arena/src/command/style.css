@@ -128,7 +128,19 @@ html.cc-open-right .cc-brief { right: var(--pad); }
 .cc-lead { margin: 14px 0 0; font-size: 17px; line-height: 1.45; color: var(--ink); }
 .cc-where { margin: 14px 0 0; font-size: 15px; line-height: 1.5; color: var(--body); }
 .cc-brief .cc-slots { gap: 7px; }
-.cc-slots li { display: flex; justify-content: space-between; gap: 14px; align-items: baseline; }
+.cc-preview-help { margin: 12px 0 0; color: #c2d9ff; font-size: 14px; line-height: 1.4; }
+.cc-slots li { display: block; }
+.cc-slots button {
+  display: flex; width: 100%; min-height: 40px; align-items: center; justify-content: space-between;
+  gap: 8px; padding: 7px 9px; font: inherit; text-align: left; cursor: pointer;
+  border-radius: 6px; border: 1px solid #ffffff1c; background: #04071c70;
+}
+.cc-slots button[aria-pressed="true"]:enabled {
+  background: linear-gradient(100deg, #194d9e77, #7927b240);
+  border-color: #7fc3ffad; box-shadow: inset 3px 0 #83d5ff;
+}
+.cc-slots button:hover:enabled, .cc-slots button:focus-visible { outline: 2px solid #97d8ff; }
+.cc-slots button:disabled { cursor: default; }
 .cc-tier { font: 500 11px/1.2 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--mute); }
 .cc-name { font-weight: 700; color: #fff; text-align: right; }
 .cc-name.is-open { font-weight: 500; color: var(--body); border-bottom: 1px dashed rgba(255,255,255,0.4); }
@@ -209,4 +221,15 @@ html.cc-toured .cc-hint { opacity: 0; }
       radial-gradient(30% 44% at 0% 14%, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0) 100%),
       linear-gradient(to top, rgba(0,0,0,0.35) 0%, rgba(0,0,0,0) 9%);
   }
+}
+
+.cc-brief .cc-slots li { padding-left: 0; }
+.cc-brief .cc-slots li::before { display: none; }
+@media (max-width: 760px), (max-aspect-ratio: 9/10) {
+  #brief-marketing .cc-brief-where, #brief-marketing .cc-lead, html.gl-ready #brief-marketing .cc-where { display: none; }
+  #brief-marketing .cc-slots { gap: 3px; margin-top: 10px; }
+  #brief-marketing .cc-preview-help { margin-top: 7px; }
+  #brief-marketing .cc-brief-actions { margin-top: 10px; gap: 2px 6px; }
+  #brief-marketing .cc-brief-actions .btn { padding: 0 10px; font-size: 13px; }
+  #brief-marketing .cc-tier { font-size: 10px; letter-spacing: 0.06em; }
 }

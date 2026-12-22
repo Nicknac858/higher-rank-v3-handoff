@@ -153,7 +153,7 @@ export function buildStations({ room, feeds, quality, accentCss = '#9d00ff' }) {
   const streamTile = { x: 14, y: 46, w: 384, h: 216 };
   const stream = buildScreen({ dom: true, w: 0.7, h: 0.4, px: 768, draw: overlays.stream, tiles: [streamTile], every: 0.4 });
   R1.anchor.add(stream.group);
-  const clean = buildScreen({ dom: true, w: 0.6, h: 0.34, px: 768, draw: (g, W, H, s) => { g.clearRect(0, 0, W, H); g.font = '600 22px "Plex Mono HR", monospace'; g.fillStyle = 'rgba(0,0,0,0.55)'; g.fillRect(14, 14, 250, 36); g.fillStyle = '#e9f0ff'; g.fillText('CLEAN FEED · REC', 24, 40); g.fillStyle = '#ff3348'; g.beginPath(); g.arc(W - 34, 32, 10 + (Math.floor(s.t * 2) % 2) * 0, 0, 7); g.fill(); }, tiles: [{ x: 0, y: 0, w: 768, h: 432 }], every: 0.5 });
+  const clean = buildScreen({ dom: true, w: 0.6, h: 0.34, px: 768, draw: overlays.sponsorMonitor, tiles: [{ x: 0, y: 0, w: 768, h: 432 }], every: 0.5 });
   R2.anchor.add(clean.group);
   screens.push(stream, clean);
   const mic = boomMic(M);
@@ -242,7 +242,9 @@ export function buildStations({ room, feeds, quality, accentCss = '#9d00ff' }) {
   let cutAt = -10;
   let bitAt = 0;
 
-  function update({ time, dt, sw: s, crowd = 0, force = false }) {
+  function update({ time, dt, sw: s, crowd = 0, force = false, preview = null }) {
+    const changed = preview !== state.preview;
+    state.preview = preview;
     state.t = time;
     state.pgm = s.pgm;
     state.pvw = s.pvw;
@@ -289,7 +291,7 @@ export function buildStations({ room, feeds, quality, accentCss = '#9d00ff' }) {
 
     // at most two screens redraw a frame, so texture uploads never bunch up into a stutter
     let drawn = 0;
-    for (const scr of screens) if (scr.update(time, scr === pp ? ppState : state, dt, force, force || drawn < 2)) drawn++;
+    for (const scr of screens) if (scr.update(time, scr === pp ? ppState : state, dt, force || (changed && (scr === clean || scr === B.pgm)), force || drawn < 2)) drawn++;
 
     // hardware follows the show
     const mixing = s.cut % 3 === 0;
