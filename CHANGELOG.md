@@ -6,6 +6,10 @@ Newest first. Dates are 2026, Pacific time. "Owner" = Nick Young (Higher Rank).
 
 ## astra/v6-floor — 22 Dec 2026
 
+### Input responsiveness on software WebGL
+
+- After a slow click in hosted Chrome, added frame pacing to arena/src/arena6/world.js. Software WebGL renders the selected 3D angles on demand and skips flights and idle effects. Hardware rendering retains the continuous camera unless startup shows consecutive frames over 270 ms. On those devices, prioritize input and skip queued frames. Retested the desktop and mobile WebGL paths, camera samples and offline interaction without a forced motion preference.
+
 ### One continuous tournament camera
 
 - Replaced the mode switch in arena/arena.html with the live WebGL floor. In arena/src/arena6, camera.js takes the same lens from the approach through the chairs, hanging headset, player view and trophy. The camera follows the shortest arc around the stage and lifts above furniture. app.js and floor.css handle the roster, wheel, touch, keys, fullscreen, reduced motion, deep links and return controls. No labels float over the chairs. Visitors without WebGL 2 get a labeled fallback with the lineup.

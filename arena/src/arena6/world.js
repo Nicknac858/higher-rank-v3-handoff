@@ -40,7 +40,7 @@ export async function buildTour(canvas,params,ui){
   const q=detectQuality(params),test=params.has('test');
   if(!q.ok||params.has('nogl'))throw Error('Hardware WebGL2 unavailable');
   const software=q.software&&!test;
-  if(software)Object.assign(q,{dpr:Math.min(.8,Math.sqrt(440000/(innerWidth*innerHeight))),cheap:true,profile:'light',crowd:3500,dust:90,spots:9,washes:0,realSpots:1,trussSegs:48});
+  if(software)Object.assign(q,{dpr:Math.min(.8,Math.sqrt(395000/(innerWidth*innerHeight))),cheap:true,profile:'light',crowd:3500,dust:90,spots:9,washes:0,realSpots:1,trussSegs:48});
   const renderer=new T.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance',preserveDrawingBuffer:test});
   const type=renderer.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType;
   const camera=new T.PerspectiveCamera(40,1,.042,350);
@@ -116,6 +116,10 @@ export async function buildTour(canvas,params,ui){
   }
   resize();
   let view='floor',selected=4,hot=-1,paused=false,stopped=false;
+  // On software WebGL one full frame can take seconds. Reuse the existing
+  // renderer, but never queue more work than the browser can present.
+  const gl=renderer.getContext();
+  let fastInput=software,pending=false,fence=null,frameAt=0,slowFrames=0;
   let pointerMoved=false;
   let time=6,raf=0,last=0,count=0,ready=false;
   const down=new T.Vector3(0,-1,0),target=new T.Vector3(),ice=new T.Color(0x96ddff);
@@ -147,7 +151,7 @@ export async function buildTour(canvas,params,ui){
       focusPass.cocMaterial.focusRange=clamp(focus*focus*4.1,1.43,39);
     }
     const motion=Number(!paused),sel=view==='floor'?hot:view==='prize'?-1:selected;
-    const mix=paused?1:1-Math.exp(-dt*7);
+    const mix=paused||fastInput?1:1-Math.exp(-dt*7);
     cameraLight.position.copy(camera.position);cameraLight.position.y+=1.2;
     cameraLight.intensity=clamp(focus*1.1,.62,4.4);
     const a=rig.pose[0]+.23;
@@ -188,7 +192,7 @@ export async function buildTour(canvas,params,ui){
     cup.update({time,dt,rise:1,ignite:1,surge:0,motion});
     cup.faceName(camera,dt,motion);
     scene.updateMatrixWorld();
-    if(count++%(lite?3:1)===0||paused||moving||!ready||test||pointerMoved)
+    if(count++%(lite?3:1)===0||paused||fastInput||moving||!ready||test||pointerMoved)
       reflection.update(scene,camera,mirror,hidden);
     pointerMoved=false;
     composer.render(dt);
@@ -197,15 +201,40 @@ export async function buildTour(canvas,params,ui){
   }
   function lost(e){
     if(stopped)return;
-    stopped=true;cancelAnimationFrame(raf);listeners.abort();ui.failed(e);
+    stopped=true;cancelAnimationFrame(raf);listeners.abort();
+    if(fence)gl.deleteSync(fence);
+    ui.failed(e);
   }
   function loop(now){
     raf=0;
     if(stopped||document.hidden)return;
+    if(fence){
+      if(gl.clientWaitSync(fence,0,0)===gl.TIMEOUT_EXPIRED){
+        raf=requestAnimationFrame(loop);
+        return;
+      }
+      gl.deleteSync(fence);
+      fence=null;
+      if(!fastInput&&now-frameAt>270)slowFrames++;else slowFrames=0;
+      if(slowFrames>=2){
+        // Some browsers withhold the renderer name. If rendering consistently
+        // falls below four frames a second, keep every angle usable on demand.
+        fastInput=true;
+        rig.go(view,selected,true);
+        pending=true;
+      }
+    }
+    if(!pending&&(fastInput||paused||test))return;
+    pending=false;
     try{draw(now)}catch(e){lost(e);return}
-    if(!test&&!paused)resume()
+    if(!test&&(fastInput||(!paused&&count<=8))){
+      fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
+      frameAt=now;gl.flush();
+    }
+    if(!test&&!paused&&!fastInput)raf=requestAnimationFrame(loop);
   }
   function resume(){
+    pending=true;
     if(!raf&&!stopped&&!document.hidden)raf=requestAnimationFrame(loop)
   }
   const listeners=new AbortController(),options={signal:listeners.signal};
@@ -216,7 +245,7 @@ export async function buildTour(canvas,params,ui){
     view=n;selected=i;paused=reduced;hot=-1;
     headset.position.set(-.706,1.056,1.358).applyMatrix4(stage.pods[i].group.matrixWorld);
     headset.rotation.y=stage.pods[i].angle;headset.updateMatrixWorld();
-    rig.go(n,i,reduced,initial);
+    rig.go(n,i,reduced||fastInput,initial);
     resume();
   }
   function xy(p){
@@ -239,9 +268,9 @@ export async function buildTour(canvas,params,ui){
   return {set,hit,
     nearest(){return stage.pods.reduce((a,b)=>camera.position.distanceToSquared(a.anchor)<=camera.position.distanceToSquared(b.anchor)?a:b).i},
     center(){rig.center();resume()},
-    hover(i){if(hot!==i){hot=i;resume()}},
+    hover(i){if(hot!==i){hot=i;if(!fastInput)resume()}},
     orbit(dx,dy,immediate){pointerMoved=true;rig.orbit(dx,dy,immediate);resume()},
     scale(f){pointerMoved=true;rig.scale(f);resume()},
-    look(x,y){if(!paused){rig.look(x,y);resume()}}
+    look(x,y){if(!paused&&!fastInput){rig.look(x,y);resume()}}
   };
 }
