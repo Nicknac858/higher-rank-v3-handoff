@@ -138,7 +138,7 @@ export function buildRoom({ accent = 0x9d00ff, renderer, light = false }) {
     baffle: new THREE.MeshStandardMaterial({ map: fabric, color: 0x9aa0b4, roughness: 0.96, envMapIntensity: 0.15 }),
     frame: new THREE.MeshStandardMaterial({ color: 0x1a1d25, metalness: 0.9, roughness: 0.26, envMapIntensity: 1.4 }), // window frames catch the light lines
     alu: new THREE.MeshStandardMaterial({ color: 0x8b92a3, metalness: 1, roughness: 0.28, envMapIntensity: 1.2 }),
-    desk: new THREE.MeshStandardMaterial({ map: deskTex, roughness: 0.4, metalness: 0, envMapIntensity: 0.8 }),
+    desk: new THREE.MeshStandardMaterial({ map: deskTex, roughness: 0.31, metalness: 0.23, envMapIntensity: 0.44 }),
     deskBody: new THREE.MeshStandardMaterial({ color: 0x0f1015, roughness: 0.62, metalness: 0.2, envMapIntensity: 0.5 }),
     channel: new THREE.MeshStandardMaterial({ color: 0x030304, roughness: 0.9, metalness: 0 }),
   };
@@ -449,7 +449,7 @@ export function buildRoom({ accent = 0x9d00ff, renderer, light = false }) {
     // arena's glow through the glass folded into the fill light below.
     for (const [x, y, z, c, i, d] of [
       [-1.9, R.h - 0.35, 0.3, 0xe4eaff, 2.9, 7.5], [1.9, R.h - 0.35, 0.3, 0xe4eaff, 2.9, 7.5], // ceiling lines
-      [0, R.h - 0.4, R.tierZ + 0.45, 0xfff3e6, 2.0, 3.4], // producer's task light
+      [0, R.h - 0.4, R.tierZ + 0.45, 0xd8e4ff, 1.45, 3.4], // producer's task light
       [-3.4, R.h - 0.5, -2.0, 0xeef2ff, 2.4, 4.5], [3.4, R.h - 0.5, -2.0, 0xeef2ff, 2.4, 4.5], // over the wings
     ]) {
       const l = new THREE.PointLight(c, i, d, 2);
@@ -478,11 +478,11 @@ export function buildRoom({ accent = 0x9d00ff, renderer, light = false }) {
     }
     // task light over the producer's desk: a soft neutral pool on the desk top
     {
-      const l = new THREE.RectAreaLight(0xfff3e6, 8.5, 2.6, 0.5);
+      const l = new THREE.RectAreaLight(0xd8e4ff, 4.2, 2.6, 0.5);
       l.position.set(0, R.h - 0.06, R.tierZ + 0.45);
       l.rotation.x = -Math.PI / 2;
       root.add(l);
-      lights.push({ light: l, base: 8.5 });
+      lights.push({ light: l, base: 4.2 });
       const g = new THREE.BoxGeometry(2.6, 0.012, 0.5);
       g.translate(0, R.h - 0.05, R.tierZ + 0.45);
       strip(g, 0xfff3e6, 0.9);

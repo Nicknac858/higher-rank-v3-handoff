@@ -168,11 +168,18 @@ html.cc-test .cc-brief, html.cc-test .cc-marker, html.cc-test .cc-head, html.cc-
 html.no-gl body.command { background: radial-gradient(120% 80% at 50% 30%, #12103a 0%, #05050c 60%, #000 100%); }
 
 @media (max-width: 760px) {
-  .cc-head { right: var(--pad); }
-  /* the heading sits over the producer's desk on a phone: a deeper shade behind it, the laptop dimmed */
-  .cc-screen.cc-screen-laptop { filter: brightness(0.38) saturate(0.8); }
-  .cc-shade { background: linear-gradient(to bottom, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0) 18%), linear-gradient(to top, rgba(0,0,0,0.86) 0%, rgba(0,0,0,0.55) 22%, rgba(0,0,0,0) 40%); }
-  .cc-preview { top: calc(var(--pad) * 0.6 + 58px); bottom: auto; }
+  .cc-head { right: var(--pad); top: max(68px, 9svh); bottom: auto; }
+  .cc-title { font-size: clamp(21px, 6.2vw, 32px); transform-origin: 0% 0%; }
+  .cc-title .cc-line { display: inline-block; }
+  .cc-sub { margin-top: 8px; }
+  .cc-head .cc-hint { position: fixed; bottom: max(22px, env(safe-area-inset-bottom)); left: var(--pad); right: var(--pad); text-align: center; }
+  .cc-desks { margin-top: 12px; }
+  .cc-shade { background: linear-gradient(to bottom, #020511ed, #030818ba 20%, transparent 42%, transparent 90%, #020408ba); }
+  .cc-preview { top: auto; bottom: max(14px, env(safe-area-inset-bottom)); }
+}
+@media (max-width: 760px) and (max-height: 630px) {
+  .cc-head .cc-sub, .cc-head .cc-hint { display: none; }
+  .cc-head { top: 60px; }
 }
 /* narrow phones: the logo is the way home, so Tournament and Contact both fit */
 @media (max-width: 400px) {

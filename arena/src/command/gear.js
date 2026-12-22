@@ -1,6 +1,7 @@
 // Production equipment for the booth, modelled to real proportions (metres). Each builder returns a
 // group in its own frame: origin on the desk top (or floor), +z toward the operator, +y up.
 import * as THREE from 'three';
+import { controlPlate, lightPipes } from './switcherSurface.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { rbox } from '../arena.js';
 import { makeKeyboardTexture } from '../textures.js';
@@ -175,7 +176,9 @@ export function switcher(M) {
   rod.translate(0, 0.06, 0);
   const handle = rbox(0.11, 0.024, 0.03, 0.01);
   handle.translate(0, 0.12, 0);
-  lever.add(merged([rod], M.alu), mesh(handle, M.body));
+  const collars = [-1, 1].map(s => cyl(0.016,0.016,0.006,20).rotateZ(Math.PI/2).translate(s*0.061,0.13,0));
+  const shoe = rbox(0.048,0.007,0.04,0.003,1).translate(0,0.008,0);
+  lever.add(merged([rod,shoe,...collars], M.alu), mesh(handle, M.rubber));
   tb.add(lever);
   deck.add(tb);
   // source name strip
@@ -238,28 +241,6 @@ function keyGlowTexture() {
   _keyGlow = new THREE.CanvasTexture(c);
   return _keyGlow;
 }
-// the top of a backlit key: brightest in the middle where the lamp sits, a fine bright edge
-let _keyFace = null;
-function keyFaceTexture() {
-  if (_keyFace) return _keyFace;
-  const c = document.createElement('canvas');
-  c.width = c.height = 64;
-  const g = c.getContext('2d');
-  g.fillStyle = '#5a5a5a';
-  g.fillRect(0, 0, 64, 64);
-  const grd = g.createRadialGradient(32, 30, 2, 32, 32, 36);
-  grd.addColorStop(0, '#ffffff');
-  grd.addColorStop(0.55, '#b8b8b8');
-  grd.addColorStop(1, '#5c5c5c');
-  g.fillStyle = grd;
-  g.fillRect(3, 3, 58, 58);
-  g.strokeStyle = 'rgba(255,255,255,0.85)';
-  g.lineWidth = 2;
-  g.strokeRect(4, 4, 56, 56);
-  _keyFace = new THREE.CanvasTexture(c);
-  _keyFace.colorSpace = THREE.SRGBColorSpace;
-  return _keyFace;
-}
 export function productionSwitcher(M) {
   const group = new THREE.Group();
   const W = 1.56;
@@ -289,12 +270,10 @@ export function productionSwitcher(M) {
   for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) keys.push({ x: 0.325 + c * 0.044, z: -0.122 + r * 0.044, s: 0.032, kind: 'pad', c: r * 4 + c });
   for (let r = 0; r < 3; r++) for (let c = 0; c < 2; c++) keys.push({ x: 0.345 + c * 0.056, z: 0.075 + r * 0.045, s: 0.04, kind: 'trans', c: r * 2 + c });
   const N = keys.length;
-  const caps = new THREE.InstancedMesh(rbox(1, 0.35, 1, 0.1), M.key, N);
-  const ledGeo = new THREE.PlaneGeometry(0.9, 0.9);
-  ledGeo.rotateX(-Math.PI / 2);
-  const leds = ledField(N, ledGeo);
-  leds.material.map = keyFaceTexture();
-  const glowGeo = new THREE.PlaneGeometry(2.6, 2.6);
+  const caps = new THREE.InstancedMesh(rbox(1.1, 0.25, 1.1, 0.065, 1), M.bezel, N);
+  const leds = lightPipes(keys);
+  deck.add(controlPlate(keys));
+  const glowGeo = new THREE.PlaneGeometry(1.85, 3.3);
   glowGeo.rotateX(-Math.PI / 2);
   const glow = new THREE.InstancedMesh(glowGeo, new THREE.MeshBasicMaterial({ map: keyGlowTexture(), color: 0xffffff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }), N);
   glow.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(N * 3), 3);
@@ -305,17 +284,28 @@ export function productionSwitcher(M) {
   keys.forEach((k, i) => {
     m4.compose(new THREE.Vector3(k.x, 0.0315, k.z), q0, sc.set(k.s, k.s, k.s));
     caps.setMatrixAt(i, m4);
-    m4.compose(new THREE.Vector3(k.x, 0.0315 + k.s * 0.18, k.z), q0, sc.set(k.s, 1, k.s));
+    m4.compose(new THREE.Vector3(k.x, 0.0315 + k.s * 0.123, k.z), q0, sc.setScalar(k.s));
     leds.setMatrixAt(i, m4);
-    m4.compose(new THREE.Vector3(k.x, 0.0285, k.z), q0, sc.set(k.s, 1, k.s));
+    m4.compose(new THREE.Vector3(k.x, 0.0285, k.z + k.s * 0.27), q0, sc.set(k.s, 1, k.s));
     glow.setMatrixAt(i, m4);
     k.h = Math.abs(Math.sin(i * 12.9898 + 4.1) * 43758.5453) % 1; // each key's own number
   });
   deck.add(caps, glow, leds);
 
   // knobs and a small joystick along the top
-  const knobs = [];
-  for (let i = 0; i < 12; i++) { const kn = cyl(0.011, 0.0125, 0.02, 14); kn.translate(-0.7 + i * 0.062, 0.0375, -0.185); knobs.push(kn); }
+  const knobs = [], skirts = [];
+  for (let i = 0; i < 12; i++) {
+    const x = -0.7 + i * 0.062;
+    skirts.push(cyl(0.014, 0.016, 0.026, 18).translate(x, 0.041, -0.185));
+    knobs.push(cyl(0.012, 0.013, 0.003, 18).translate(x, 0.055, -0.185));
+    skirts.push(new THREE.BoxGeometry(0.002,0.001,0.009).translate(0,0,-0.007)
+      .rotateY(1.6*Math.sin(i*3.85)).translate(x,0.057,-0.185));
+  }
+  for (const sign of [-1,1]) {
+    knobs.push(rbox(0.004,0.006,0.2,0.001,1).translate(0.62+sign*0.028,0.032,0.09));
+    knobs.push(rbox(0.006,0.012,0.43,0.002,1).translate(sign*0.757,0.03,-0.013));
+  }
+  deck.add(merged(skirts, M.rubber));
   const stickBase = cyl(0.03, 0.034, 0.012, 20); stickBase.translate(0.62, 0.0335, -0.15);
   const stick = cyl(0.008, 0.008, 0.05, 10); stick.translate(0.62, 0.062, -0.15);
   const stickTop = cyl(0.016, 0.014, 0.014, 14); stickTop.translate(0.62, 0.092, -0.15);
@@ -331,7 +321,9 @@ export function productionSwitcher(M) {
   rod.translate(0, 0.065, 0);
   const handle = rbox(0.13, 0.028, 0.034, 0.011);
   handle.translate(0, 0.13, 0);
-  lever.add(merged([rod], M.alu), mesh(handle, M.body));
+  const collars = [-1, 1].map(s => cyl(0.016,0.016,0.006,20).rotateZ(Math.PI/2).translate(s*0.061,0.13,0));
+  const shoe = rbox(0.048,0.007,0.04,0.003,1).translate(0,0.008,0);
+  lever.add(merged([rod,shoe,...collars], M.alu), mesh(handle, M.rubber));
   tb.add(lever);
   deck.add(tb);
 
@@ -355,10 +347,10 @@ export function productionSwitcher(M) {
   deck.add(strip);
 
   const col = new THREE.Color();
-  const RED = [1.0, 0.07, 0.12], TEAL = [0.08, 0.95, 0.88], WHITE = [0.82, 0.88, 1.0], AMBER = [1.0, 0.62, 0.12];
+  const RED = [1.0, 0.052, 0.092], TEAL = [0.032, 0.86, 0.94], WHITE = [0.82, 0.88, 1.0], AMBER = [1.0, 0.62, 0.12];
   const paint = (i, rgb, k) => {
     leds.setColorAt(i, col.setRGB(rgb[0] * k, rgb[1] * k, rgb[2] * k));
-    const g = Math.max(0, k - 0.35) * 0.6;
+    const g = Math.max(0, k - 0.26) * 0.84;
     glow.setColorAt(i, col.setRGB(rgb[0] * g, rgb[1] * g, rgb[2] * g));
   };
   let leverPos = 0;
@@ -367,8 +359,8 @@ export function productionSwitcher(M) {
     // pgm / pvw: camera numbers 1..5; mix 0..1 moves the T-bar during a mix
     set(pgm, pvw, t, mix = 0) {
       keys.forEach((k, i) => {
-        if (k.kind === 'pgm') paint(i, RED, k.c === pgm - 1 ? 3.0 : 0.62);
-        else if (k.kind === 'pvw') paint(i, TEAL, k.c === pvw - 1 ? 2.3 : 0.5);
+        if (k.kind === 'pgm') paint(i, RED, k.c === pgm - 1 ? 4.1 : 0.94);
+        else if (k.kind === 'pvw') paint(i, TEAL, k.c === pvw - 1 ? 3.1 : 0.77);
         else if (k.kind === 'aux') paint(i, WHITE, k.c === 8 ? 1.7 : 0.62 + 0.1 * Math.sin(t * 0.6 + k.c));
         else if (k.kind === 'trans') paint(i, k.c === 0 ? RED : k.c === 1 ? WHITE : TEAL, k.c === 0 ? 2.2 : k.c === 1 ? 1.5 : 0.5 + (mix > 0.02 && mix < 0.98 && k.c === 3 ? 1.6 : 0));
         else {

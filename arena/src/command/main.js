@@ -54,10 +54,10 @@ function fallback(reason) {
 // Where you stand. Room coordinates for the eye, world coordinates for the point you look at.
 function shot(aspect) {
   const tall = aspect < 0.9;
-  if (tall) return { tall, eye: new THREE.Vector3(0, ROOM.tierH + 1.8, 2.5), look: new THREE.Vector3(0, 7.2, 0), fov: 72 };
+  if (tall) return { tall, eye: new THREE.Vector3(-0.045, ROOM.tierH + 1.64, 2.56), look: new THREE.Vector3(0, 7.2, 0), fov: 72 };
   // narrow landscape windows widen the lens so the console wings stay in frame
   const fov = Math.max(58, THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(46)) / Math.max(aspect, 0.9))));
-  return { tall, eye: new THREE.Vector3(0, ROOM.tierH + 1.5, 2.3), look: new THREE.Vector3(0, 7.6, 0), fov: Math.min(fov, 68) };
+  return { tall, eye: new THREE.Vector3(-0.37, ROOM.tierH + 1.35, 2.19), look: new THREE.Vector3(1.93, 7.7, 0), fov: Math.min(fov, 68) };
 }
 
 async function boot() {

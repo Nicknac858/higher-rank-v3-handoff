@@ -6,6 +6,11 @@ Newest first. Dates are 2026, Pacific time. "Owner" = Nick Young (Higher Rank).
 
 ## astra/arena-realism — 21 Dec 2026
 
+### Director’s desk and phone view
+
+- Replaced the flat lights with moulded, labelled, illuminated caps over black wells. Added engraved scales, knob skirts, a guided T-bar, brushed finish and elongated spills in `arena/src/command/{gear,switcherSurface,room}.js`. The same switcher state drives red programme and cyan preview keys. One shared atlas and one engraved faceplate add one opaque surface without per-key draw calls.
+- Adjusted the overview in `command/main.js` and moved the phone heading above the console in `command/style.css`. Built and inspected 1280×720 and 390×844 frames with the five feeds running, then tuned task lighting and framing. The first trophy regression passed 10/10 on full and light.
+
 ### Shield and wing trophy
 
 - Recut the spinning cup in `arena/src/tournament/cup.js`. Twin swept wings frame a double-sided faceted sapphire with three tapered chevrons, dark channels and an interwoven stem. The crown stays visible in profile. Retained the name collar, drop pulse, rise, lightning endpoints and detail settings.
