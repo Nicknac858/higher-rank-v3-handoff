@@ -4,6 +4,16 @@ Newest first. Dates are 2026, Pacific time. "Owner" = Nick Young (Higher Rank).
 
 ---
 
+## astra/v5-arena — 21 Dec 2026
+
+### Tournament floor and player view
+
+- Linked the Home and Command Center tournament actions to arena/arena.html. Kept tournament.html available for existing links. Updated arena/vite.config.js, tools/build_offline.mjs and the expected destination in tools/check_desks.py.
+- Added src/arena5 with four approved camera images, moving lights, chair hit regions, a headset shortcut to the player's seat and a close-up of the trophy. Replaced the floating labels with a light on the selected desk and a status at the edge of the screen. The ten duos use the same cinematic close-ups. The roster supplies each desk's status.
+- Added an optional real-time 3D tour, including drag controls and camera positions for each duo. An optional badge in src/tournament/stage.js lets V5 reuse the original geometry while keeping V4's materials by default. The four new WebP files total 1.17 MB. The online tour loads roughly 282 KB of compressed script on demand. Offline builds include it up front.
+- Built the site and a separate read-only preview without registration, submission code or contact links. Tested all twenty chair targets, team selection, the headset, trophy, history and navigation at ten sizes with tools/check_arena5.py. Checked the 3D controls in Chromium with SwiftShader at desktop and phone sizes and sampled a moving camera trip. Verified the extracted ZIP with networking disabled. Physical device performance is unmeasured.
+- Passed intro (5), seams (20), team navigation (10), trophy (10) and Command Center phase 3 with sampled motion (68). The first simultaneous run missed a scroll step. A separate rerun passed the sequence unchanged.
+
 ## astra/v4-1-lineup — 21 Dec 2026
 
 ### Entrance, attention cue and lineup checks

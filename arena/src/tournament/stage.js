@@ -148,7 +148,7 @@ function slotMaterial(accentColor) {
   });
 }
 
-export function buildDuoStage({ accent, accentCss, materials: M, detail = 1 }) {
+export function buildDuoStage({ accent, accentCss, materials: M, detail = 1, badge = null }) {
   const root = new THREE.Group();
   // real-world hardware: racing chairs, thin-bezel monitors, keycap keyboards, mice on stitched mats
   const chairParts = gamingChair({ detail });
@@ -211,9 +211,9 @@ export function buildDuoStage({ accent, accentCss, materials: M, detail = 1 }) {
   const [, panelIM, , , keycapIM] = instanced;
   const kit = new THREE.Color();
   TEAMS.forEach((team, i) => {
-    kit.set(team.id === 5 ? 0x37659d : TEAM_KITS[i % TEAM_KITS.length]).multiplyScalar(0.5);
+    kit.set(badge ? 0x213550 : team.id === 5 ? 0x37659d : TEAM_KITS[i % TEAM_KITS.length]).multiplyScalar(0.5);
     panelIM.setColorAt(i, kit);
-    keycapIM.setColorAt(i, kit.set(team.id === 5 ? 0x152843 : TEAM_KEYCAPS[i % TEAM_KEYCAPS.length]));
+    keycapIM.setColorAt(i, kit.set(badge ? 0x213550 : team.id === 5 ? 0x152843 : TEAM_KEYCAPS[i % TEAM_KEYCAPS.length]));
   });
 
   const screenGeo = merge(SEATS.flatMap((x) => shift(desk.S, x, 0.74, -0.08)));
@@ -255,11 +255,11 @@ export function buildDuoStage({ accent, accentCss, materials: M, detail = 1 }) {
     group.rotation.y = t;
     root.add(group);
 
-    const screenMat = new THREE.MeshBasicMaterial({ map: monitorTexture(team, accentCss), color: new THREE.Color(0, 0, 0), toneMapped: false });
-    const kitCol = new THREE.Color(team.id === 5 ? 0x3bdfff : TEAM_KITS[i % TEAM_KITS.length]);
+    const screenMat = new THREE.MeshBasicMaterial({ map: badge ? badge(team) : monitorTexture(team, accentCss), color: new THREE.Color(0, 0, 0), toneMapped: false });
+    const kitCol = new THREE.Color(badge ? 0x3078bc : team.id === 5 ? 0x3bdfff : TEAM_KITS[i % TEAM_KITS.length]);
     const pipingMat = new THREE.MeshStandardMaterial({ color: kitCol, roughness: 0.5, metalness: 0.1, emissive: kitCol, emissiveIntensity: 0 });
     const stripMat = stripMaterial({ color: accent, intensity: 3.0 });
-    const plateMat = new THREE.MeshBasicMaterial({ map: plateTexture(team, accentCss), transparent: true, color: new THREE.Color(0, 0, 0), toneMapped: false });
+    const plateMat = new THREE.MeshBasicMaterial({ map: badge ? badge(team) : plateTexture(team, accentCss), transparent: true, color: new THREE.Color(0, 0, 0), toneMapped: false });
     const slot = slotMaterial(accent);
     // Set the numerals in the visible part of each panel from the shoulder shot.
     const screen = team.id === 5 ? screenGeo.clone() : screenGeo;

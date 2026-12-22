@@ -8,7 +8,7 @@ export default defineConfig(({ mode }) => {
   const single = mode === 'single' || mode === 'tournament';
   const input = mode === 'single' ? 'index.html'
     : mode === 'tournament' ? 'tournament.html'
-      : { index: 'index.html', tournament: 'tournament.html', command: 'command.html' };
+      : { index: 'index.html', tournament: 'tournament.html', command: 'command.html', arena: 'arena.html' };
   return {
     base: './',
     plugins: single ? [viteSingleFile()] : [],

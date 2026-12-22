@@ -4,7 +4,7 @@ import { build } from 'vite';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 
 const stamp = new Date().toISOString().slice(0, 16).replace('T', ' ');
-for (const input of ['index.html', 'tournament.html', 'command.html']) {
+for (const input of ['index.html', 'tournament.html', 'command.html', 'arena.html']) {
   await build({
     configFile: false,
     base: './',

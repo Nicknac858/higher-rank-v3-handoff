@@ -249,7 +249,7 @@ try:
                 pg.evaluate("__hr.open('logistics', { instant: true }); __hr.renderAt({ t: 14, frames: 1 })")
                 check('a desk clicked in the room opens its brief too', pg.evaluate(f"({VIS})('#brief-logistics')"))
                 cta = pg.evaluate("[...document.querySelectorAll('.cc-brief a.btn')].map((a) => a.getAttribute('href'))")
-                check('v2: brief links stay on this site (sponsors to contact, run of show to the teams)', cta == ['./index.html#contact', './tournament.html#enter'], cta)
+                check('v2: brief links stay on this site (sponsors to contact, run of show to the teams)', cta == ['./index.html#contact', './arena.html'], cta)
                 txt = pg.evaluate("document.querySelector('#brief-logistics').innerText")
                 check('logistics copy is in place', '20 players in 10 teams' in txt, txt[:120])
                 bf = pg.evaluate("getComputedStyle(document.querySelector('#brief-logistics')).backdropFilter")
