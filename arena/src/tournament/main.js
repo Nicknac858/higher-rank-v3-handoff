@@ -47,7 +47,7 @@ const REDUCED = params.has('reduced') || (matchMedia('(prefers-reduced-motion: r
 const MOTION = !REDUCED;
 const ACCENT = { hex: 0x9d00ff, css: '#9d00ff' };
 // arriving from the main site's "Tournament" link skips the gate and dives straight in
-const AUTO_ENTER = location.hash.split(/[-+_,#]/).includes('enter');
+const AUTO_ENTER = location.hash.split(/[-+_,#]/).includes('enter') || params.has('lineup');
 const DIVE = 2.4; // seconds
 
 const html = document.documentElement;
@@ -81,6 +81,13 @@ const directTeam = () => {
 };
 const direct = directTeam() >= 0;
 const normalTitle = document.title;
+if (!direct && AUTO_ENTER) {
+  // Get a meaningful first paint while the GPU prepares the arena.
+  html.classList.add('preflight');
+  const lightURL = new URL(location.href);
+  lightURL.searchParams.set('nogl','1');
+  $('.quick-lineup').href = lightURL.href;
+}
 const dialogOpen = () => !!document.querySelector('dialog[open]');
 function locate(i, method) {
   const url = new URL(location.href);
@@ -219,6 +226,7 @@ function showStageUI() {
 }
 
 function arrive() {
+  html.classList.remove('preflight');
   state.mode = 'stage';
   state.enteredAt = -60;
   gateEl.classList.add('gone');
@@ -349,14 +357,21 @@ async function boot() {
   const aim = new THREE.Vector3(), down = new THREE.Vector3(0,-1,0);
   const blue = new THREE.Color(0x73dfff);
   let wash = 0;
-  function trackSeat(i,dt,seq) {
+  let approach = -Infinity;
+  const sweepAim = new THREE.Vector3();
+  function trackSeat(i,dt,seq,t) {
     if (!follow) return;
     const wanted = i >= 0 && seq >= 2.4;
     wash = MOTION ? damp(wash, Number(wanted), 5, dt) : Number(wanted);
     if (wash < .001) return;
     const { light, beam:b } = follow;
     if (wanted) aim.lerp(stage.pods[i].anchor, MOTION ? 1 - Math.exp(-dt*6) : 1);
-    b.target.lerp(aim,wash);
+    // Swing the same fixture across the cup and back to the selected
+    // players during the dive, even if the cursor already lit this desk.
+    const sweep = Math.sin(Math.PI * clamp01(t/.78));
+    sweepAim.copy(aim).multiplyScalar(1 - .9*sweep);
+    sweepAim.y += 2.25*sweep;
+    b.target.lerp(sweepAim,wash);
     b.dir.subVectors(b.target,b.pos);
     b.len = b.dir.length();
     b.dir.normalize();
@@ -364,10 +379,10 @@ async function boot() {
     b.head.quaternion.copy(b.beam.quaternion);
     b.beam.scale.setScalar(b.len);
     b.beam.material.uniforms.uColor.value.lerp(blue,wash);
-    b.beam.material.uniforms.uIntensity.value *= 1 - wash*.34;
+    b.beam.material.uniforms.uIntensity.value *= 1 - wash*.28 + sweep*.75;
     light.target.position.copy(b.target);
     light.color.copy(b.color).lerp(blue,wash);
-    light.intensity *= 1 - .55*wash;
+    light.intensity *= 1 - .55*wash + .3*sweep;
   }
 
   // arcs off the trophy itself: from a ring into the core, or from a ring out to a desk
@@ -397,7 +412,10 @@ async function boot() {
     return state.mode === 'drop' ? set.trophy : set.stage;
   };
   // from the grid: 1.5 s. From a neighbouring desk: a shorter glide round the stage.
-  scene3d.toTeam = (i, hop = false, instant = false) => rig.go(deskShot(i), clock, MOTION && !instant ? (hop ? 1.05 : 1.5) : 0);
+  scene3d.toTeam = (i, hop = false, instant = false) => {
+    approach = MOTION && !instant && !hop ? clock : -Infinity;
+    rig.go(deskShot(i), clock, MOTION && !instant ? (hop ? 1.05 : 1.5) : 0);
+  };
   scene3d.toStage = () => rig.go(set.stage, clock, MOTION ? 1.3 : 0);
   scene3d.toTrophy = () => {
     state.dropAt = clock;
@@ -443,6 +461,7 @@ async function boot() {
   let diveFor = DIVE;
   function enter() {
     if (state.mode !== 'gate') return;
+    html.classList.remove('preflight');
     state.mode = MOTION ? 'dive' : 'stage';
     state.enteredAt = clock;
     gateEl.classList.add('gone');
@@ -483,6 +502,8 @@ async function boot() {
     const surge = dropT < 0 || !MOTION ? 0 : dropT < 0.9 ? dropT / 0.9 : Math.exp(-(dropT - 0.9) * 1.3);
     if (dropT >= 0.9 && !secondPulse) { secondPulse = true; trophy.pulse(time); }
 
+    const approachTime = state.mode === 'team' ? elapsed - approach : Infinity;
+    const strike = Math.exp(-((approachTime-.8)**2)/.024);
     const selection = state.mode === 'team' ? state.team : state.mode === 'stage' ? grid.current : -1;
     // stations: faint standby at the gate, then a power-up chain as you arrive
     stage.pods.forEach((p) => {
@@ -501,9 +522,9 @@ async function boot() {
       const wave = surge * Math.max(0, Math.sin(dropT * 9 - BOOT_ORDER.indexOf(p.i) * 0.7));
       p.hot = (direct && elapsed < .1) || !MOTION ? Number(lit) : Math.max(damp(p.hot, lit ? 1 : 0, 9, dt), wave);
     });
-    stage.update({ time: MOTION ? time : 0, motion, selection });
+    stage.update({ time: MOTION ? time : 0, motion, selection, strike });
     const lit = clamp01(direct ? 1 : elapsed - 0.8) * (0.35 + 0.65 * clamp01((seq - 0.8) / 1.8));
-    const fill = state.mode === 'team' && featured >= 0 ? stage.pods[featured].hot : 0;
+    const fill = state.mode === 'team' ? stage.pods[state.team].hot * (closeUp ? 1 : .63) : 0;
     arena.M.chair.color.setRGB(.014+.026*fill,.017+.034*fill,.031+.046*fill);
     arena.M.plastic.color.setRGB(.007+.018*fill,.009+.021*fill,.018+.031*fill);
     key.position.set(5 - 11*fill,11 - 5*fill,12);
@@ -533,7 +554,7 @@ async function boot() {
 
     const power = powerAt(elapsed + (direct ? 12 : 0), !MOTION);
     arena.update({ time, power, motion, camera, viewHeight: viewH, pixelRatio: renderer.getPixelRatio() });
-    trackSeat(selection,dt,seq);
+    trackSeat(selection,dt,seq,approachTime);
     const house = arena.anim.crowd.material.uniforms;
     house.uScale.value *= 1 + 2.55*fill;
     house.uAccent.value.setHex(ACCENT.hex).lerp(ice,fill);
@@ -589,7 +610,7 @@ async function boot() {
     if (start === null) start = now;
     const elapsed = (now - start) / 1000;
     renderFrame({ time: now / 1000, elapsed, dt });
-    if (AUTO_ENTER && state.mode === 'gate' && elapsed > 0.5) enter();
+    if (AUTO_ENTER && state.mode === 'gate') enter();
     gov.sample(dtMs, now);
     if (statsEl && dtMs > 0) {
       fps = fps * 0.94 + (1000 / dtMs) * 0.06;
@@ -626,7 +647,7 @@ async function boot() {
     window.__hr = {
       quality: q,
       state,
-      frame: () => ({ position:camera.position.toArray(), target:aim.toArray(), hot:stage.pods.map(p=>p.hot), selected:grid.current, wash }),
+      frame: () => ({ position:camera.position.toArray(), target:follow?.beam.target.toArray(), hot:stage.pods.map(p=>p.hot), selected:grid.current, wash }),
       view(name, angle) { rig.go(name === 'team' ? set.team(angle) : set[name], clock, 0); },
       shot(th, r, y, look, fov = 40) { rig.go({ th, r, y, lx: look[0], ly: look[1], lz: look[2], fov, lift: 0 }, clock, 0); },
       sparks: () => sparks.stats(),

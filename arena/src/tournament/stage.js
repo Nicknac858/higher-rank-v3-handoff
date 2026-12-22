@@ -49,7 +49,7 @@ function monitorTexture(team, accent) {
     g.font = `800 78px ${DISPLAY}`;
     g.fillText(`TEAM ${team.id}`, 30, 122);
     if (team.confirmed) {
-      // locked in: the player tag big, a gold-to-aqua CONFIRMED chip with a tick, and a rainbow bar
+      // locked in: two player tags, a warm gold check and matching desk trim
       g.font = `800 40px ${DISPLAY}`;
       g.fillStyle = '#ffffff';
       g.fillText(named.join(' + ').toUpperCase(), 32, 182, 450);
@@ -288,12 +288,12 @@ export function buildDuoStage({ accent, accentCss, materials: M, detail = 1 }) {
     const slotMesh = new THREE.Mesh(slotGeo, slot);
     slotMesh.renderOrder = 1;
     group.add(slotMesh);
-    const closeup = team.id === 5 ? dressStation(group, detail) : null;
+
     group.updateMatrixWorld(true);
 
     const world = (x, y, z) => new THREE.Vector3(x, y, z).applyMatrix4(group.matrixWorld);
     return {
-      team, i, angle: t, group, closeup, setScreen, screenMat, pipingMat, stripMat, edgeMat, plateMat, slot, pool,
+      team, i, angle: t, group, setScreen, screenMat, pipingMat, stripMat, edgeMat, plateMat, slot, pool,
       power: 0, hot: 0,
       // where a card's lead line lands, and places electricity can strike
       anchor: world(0, .98, CHAIR_Z),
@@ -309,20 +309,24 @@ export function buildDuoStage({ accent, accentCss, materials: M, detail = 1 }) {
 
   // power: 0..1 per station, draw: 0..1 floor outline, hot: 0..1 highlight
   const ice = new THREE.Color(0x34dbff), violet = new THREE.Color(accent);
-  function update({ time, motion, selection }) {
+  // A single set of accessories travels with the active camera.
+  const accessories = dressStation(pods[4].group, detail);
+  function update({ time, motion, selection, strike }) {
+    const active = pods[selection];
+    accessories.visible = !!active && active.hot > .02;
+    if (accessories.visible) {
+      if (accessories.parent !== active.group) active.group.add(accessories);
+      accessories.userData.wash(time,motion,active.hot);
+    }
     let keys = 0;
     for (const p of pods) {
-      if (p.closeup) {
-        p.closeup.visible = p.hot > .02;
-        if (p.closeup.visible) p.closeup.userData.wash(time,motion,p.hot);
-      }
-      const emphasis = selection < 0 ? 1 : .72 + .28*p.hot;
+      const emphasis = selection < 0 ? 1 : (.72 + .28*p.hot) * (selection === p.i ? 1 + .32*strike : 1 - .24*strike);
       p.slot.uniforms.uColor.value.copy(violet).lerp(ice,p.hot).multiplyScalar(emphasis);
       p.stripMat.uniforms.uColor.value.copy(violet).lerp(ice,p.hot);
       const booting = p.power > 0.02 && p.power < 0.98;
       const flick = booting && motion ? (Math.sin(time * 38 + p.i * 7) > 0.1 ? 1 : 0.45) : 1;
       p.screenMat.color.setScalar((0.04 + (p.i === 4 ? (.86 + .26 * p.hot) * p.power : 1.25 * p.power + 0.55 * p.hot)) * flick * emphasis);
-      p.pipingMat.emissiveIntensity = 0.44 * p.power + 1.15 * p.hot;
+      p.pipingMat.emissiveIntensity = (0.44 * p.power + 1.15 * p.hot) * emphasis;
       p.stripMat.uniforms.uPower.value = p.power;
       p.stripMat.uniforms.uIntensity.value = (2.65 + 3.1 * p.hot) * emphasis;
       p.stripMat.uniforms.uTime.value = time;

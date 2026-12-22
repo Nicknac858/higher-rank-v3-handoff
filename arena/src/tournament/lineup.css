@@ -134,3 +134,16 @@ html.arriving .team-view {animation:seat-entry .45s cubic-bezier(.17,.7,.3,1) .8
 @media(prefers-reduced-motion:reduce){
  .lineup,.lineup *,.arriving .team-view{animation:none!important;transition:none!important}
 }
+
+/* The intro and the selection controls never share the same frame. */
+.lineup-view .gate,.preflight .gate,.preparing {display:none}
+.preflight .tourney .poster {display:block}
+.preflight .preparing {
+  display:grid;place-items:center;position:absolute;inset:auto 0 8dvh;gap:14px;
+  font:500 clamp(13px,1.2vw,19px)/1.4 var(--mono);text-shadow:0 2px 10px #000;
+}
+.quick-lineup {padding:12px 18px;pointer-events:auto;color:#70ebff;
+  font:650 16px/1.25 var(--sans);background:#031429cf;border-radius:4px}
+@media (max-aspect-ratio:9/10) {
+  .lineup-view .pick {text-shadow:0 1px 8px #010918}
+}

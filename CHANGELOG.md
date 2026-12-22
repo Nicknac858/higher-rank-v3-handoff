@@ -6,6 +6,12 @@ Newest first. Dates are 2026, Pacific time. "Owner" = Nick Young (Higher Rank).
 
 ## astra/v4-1-lineup — 21 Dec 2026
 
+### Entrance, attention cue and lineup checks
+
+- In arena/src/tournament/{main.js,stage.js,teams.js,lineup.css} and arena/tournament.html, add a preview entry at ?lineup with a lightweight option, separate the gate from the interactive floor, sweep the truss light onto the active duo and sync monitor power to the landing. Share one close-up kit between the ten desks. Reuse the existing crowd, scene, camera and device tiers.
+- Added arena/tools/check_lineup.py for touch, mouse, keyboard, history, sharing, visible seat labels, trophy return and public form exclusion. The optional --render check samples WebGL camera and light changes. Verified the read-only build at 11 desktop and phone sizes and rendered the camera trip in Chromium with SwiftShader. Existing home/booth checks passed including 68 Command Center checks (phase 3, sampled motion). Reran the trophy, navigation, Station 05 and button suites after lighting changes. No frame-rate claim for physical phones or graphics cards.
+- The public review omits registration and contacts. The existing invitation database, owner copy, Vercel and the v4-station-05 branch are unchanged.
+
 ### The Lineup
 
 - New review branch from astra/v4-station-05, c36dc3f241d958fade232ad474cc0571ede7b7fc. No change to main, Vercel, or prebuilt.
