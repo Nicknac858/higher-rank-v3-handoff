@@ -4,6 +4,15 @@ Newest first. Dates are 2026, Pacific time. "Owner" = Nick Young (Higher Rank).
 
 ---
 
+## astra/arena-realism — 21 Dec 2026
+
+### Shield and wing trophy
+
+- Recut the spinning cup in `arena/src/tournament/cup.js`. Twin swept wings frame a double-sided faceted sapphire with three tapered chevrons, dark channels and an interwoven stem. The crown stays visible in profile. Retained the name collar, drop pulse, rise, lightning endpoints and detail settings.
+- Built with the pinned dependencies and original walkouts. Inspected stage, low-angle, close and team renders in Chromium with SwiftShader. The full trophy measures 11,296 triangles against the 40,000 limit. No new downloads or render pass. Final regression results below the branch summary.
+
+---
+
 ## 3.0 — approved 21 Dec  (this copy; original commit `df2ae29`)
 
 Goal: bring the site closer to the realism of the owner's proposal artwork.

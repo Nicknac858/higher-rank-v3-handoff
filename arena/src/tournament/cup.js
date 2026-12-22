@@ -1,4 +1,4 @@
-// The championship cup (v2.2): the trophy from the owner's own proposal artwork, built in 3D.
+// The championship cup: the trophy from the owner's own proposal artwork, built in 3D.
 // A faceted blue crystal held in polished chrome: six blade ribs rising into horns, chevron bands down
 // every face, crossed bands at the waist, on a black marble base. It turns slowly; light crawls
 // through veins inside the crystal and fires like lightning.
@@ -13,7 +13,7 @@ const N = 6; // faces of the cup
 const LIFT = 0.16; // the marble block is this much taller than the first build
 const Y0 = 1.02 + LIFT; // where the crystal starts (above the stem collar)
 const Y1 = 3.3 + LIFT; // the rim
-const HORN = 0.6; // how far the ribs rise above the rim
+const HORN = 0.65; // how far the ribs rise above the rim
 const H_TOTAL = Y1 + HORN;
 const TAU = Math.PI * 2;
 
@@ -93,72 +93,90 @@ function cupGeometry(fine) {
       cm.quad(vertexPt(i, t0, CS), vertexPt(i + 1, t0, CS), vertexPt(i + 1, t1, CS), vertexPt(i, t1, CS), axis(yAt((t0 + t1) / 2)));
     }
   }
-  const capR = 0.6, capY = Y1 + 0.2;
-  const cap = (i) => new THREE.Vector3(capR * Math.sin(ang(i)), capY, capR * Math.cos(ang(i)));
-  const apex = new THREE.Vector3(0, capY + 0.07, 0);
-  for (let i = 0; i < N; i++) {
-    cm.quad(vertexPt(i, 1, CS), vertexPt(i + 1, 1, CS), cap(i + 1), cap(i), axis(Y1 - 0.4));
-    cm.tri(cap(i), cap(i + 1), apex, axis(Y1 - 0.4));
-  }
-  const crystal = cm.build(0.5);
-
-  // ---- the chrome ----
+  // The crown breaks the plane of the rim. Two hand-cut pentagonal shields
+  // share a ridge and a narrow girdle. This keeps the gem solid at grazing angles.
   const m = mesher();
+  const capY = Y1 + 0.54;
+  const bezel = mesher();
+  for (const sign of [-1, 1]) {
+    const rim = [[0, 0.54, 0.32], [0.54, 0.29, 0.55], [0.43, -0.06, 0.898],
+      [0, -0.425, 0.912], [-0.43, -0.06, 0.898], [-0.54, 0.29, 0.55]];
+    const centre = new THREE.Vector3(0, Y1 + 0.075, 0.897 * sign);
+    const inside = axis(Y1 - 0.24);
+    const edge = rim.map(([x, y, z]) => new THREE.Vector3(x, Y1 + y, z * sign));
+    const step = (p, s, h) => p.clone().lerp(centre, s).addScaledVector(new THREE.Vector3(0, 0, sign), h);
+    for (let j = 0; j < edge.length; j++) {
+      const a = edge[j], b = edge[(j + 1) % edge.length];
+      const x = step(a, 0.27, 0.044), y = step(b, 0.27, 0.044);
+      cm.quad(a, b, y, x, inside);
+      cm.tri(x, y, centre, inside);
+      const l = a.clone(), r = b.clone();
+      l.z = r.z = 0;
+      cm.quad(l, r, b, a, inside);
+      m.quad(step(a, -0.08, -0.02), step(b, -0.08, -0.02), step(b, -0.01, 0.04), step(a, -0.01, 0.04), inside);
+      m.quad(step(a, -0.01, 0.04), step(b, -0.01, 0.04), step(b, 0.06, 0.018), step(a, 0.06, 0.018), inside);
+      bezel.quad(step(a, 0.06, 0.018), step(b, 0.06, 0.018), step(b, 0.098, 0.006), step(a, 0.098, 0.006), inside);
+    }
+  }
+  // Seat the jewel in a sloping shoulder instead of a flat circular lid.
+  for (let i = 0; i < N; i++) cm.tri(vertexPt(i, 1, CS), vertexPt(i + 1, 1, CS), axis(Y1 + 0.12), axis(Y1 - 0.6));
+  const crystal = cm.build(0.22);
   const tips = [];
   for (let i = 0; i < N; i++) {
+    const wing = i % 3 === 1;
     const er = new THREE.Vector3(Math.sin(ang(i)), 0, Math.cos(ang(i)));
     const et = new THREE.Vector3(Math.cos(ang(i)), 0, -Math.sin(ang(i)));
-    // blade rib up the edge, then the horn above the rim
-    const ring = (C, w, p) => ({
-      C,
-      inn: C.clone().addScaledVector(er, -0.04), l: C.clone().addScaledVector(et, -w / 2), r: C.clone().addScaledVector(et, w / 2), out: C.clone().addScaledVector(er, p),
-    });
-    const rings = [];
+    // A ground edge, broad reflective face, dark milled groove and two
+    // narrow polished edges on each spar. All strips share their vertices.
+    const sections = [[0,-0.42],[-0.98,-0.08],[-1,0.14],[-0.72,0.45],[-0.59,0.26],
+      [-0.48,0.4],[-0.075,1],[0.075,1],[0.48,0.4],[0.59,0.26],[0.72,0.45],[1,0.14],[0.98,-0.08]];
+    let prev;
+    function section(c, w, depth) {
+      const row = sections.map(([x,z]) => c.clone().addScaledVector(et,x*w).addScaledVector(er,z*depth));
+      if (prev) {
+        const mid = c.clone().lerp(prev.c, 0.5);
+        row.forEach((v, j) => {
+          const k = (j + 1) % row.length;
+          const shell = [3,4,8,9].includes(j) ? bezel : m;
+          shell.quad(prev.row[j], prev.row[k], row[k], v, mid);
+        });
+      }
+      prev = { c, row };
+    }
     for (let k = 0; k <= L; k++) {
       const t = -0.03 + (k / L) * 1.03;
-      rings.push(ring(vertexPt(i, t), 0.1 + 0.16 * Math.max(0, t), 0.055 + 0.1 * Math.max(0, t)));
+      const flare = Math.max(0, t);
+      const sweep = wing ? 0.16 * Math.sin(Math.PI * flare) * flare : 0;
+      section(vertexPt(i, t, 1, sweep), 0.056 + (wing ? 0.165 : 0.094) * flare,
+        0.065 + (wing ? 0.215 : 0.095) * flare);
     }
-    const HL = fine ? 7 : 5;
     const top = vertexPt(i, 1);
-    for (let k = 1; k < HL; k++) {
-      const u = k / HL;
-      const C = top.clone().addScaledVector(er, 0.3 * Math.pow(u, 1.5)).add(new THREE.Vector3(0, u * HORN, 0));
-      const taper = Math.pow(1 - u, 0.9);
-      rings.push(ring(C, 0.26 * taper, 0.155 * taper));
+    const height = wing ? HORN : 0.145;
+    const reach = wing ? 0.31 : 0.104;
+    const count = fine ? 7 : 4;
+    for (let k = 1; k < count; k++) {
+      const u = k / count;
+      const c = top.clone().addScaledVector(er, reach * u * (1.25 - 0.25 * u));
+      c.y += u * height;
+      section(c, (wing ? 0.221 : 0.15) * (1-u), (wing ? 0.28 : 0.16) * (1-u*u));
     }
-    for (let k = 1; k < rings.length; k++) {
-      const a = rings[k - 1], b = rings[k];
-      const mid = a.C.clone().lerp(b.C, 0.5);
-      m.quad(a.l, a.out, b.out, b.l, mid);
-      m.quad(a.out, a.r, b.r, b.out, mid);
-      m.quad(a.r, a.inn, b.inn, b.r, mid);
-      m.quad(a.inn, a.l, b.l, b.inn, mid);
-    }
-    const last = rings[rings.length - 1];
-    const tip = top.clone().addScaledVector(er, 0.3).add(new THREE.Vector3(0, HORN, 0));
-    m.tri(last.l, last.out, tip, last.C); m.tri(last.out, last.r, tip, last.C); m.tri(last.r, last.inn, tip, last.C); m.tri(last.inn, last.l, tip, last.C);
+    const tip = top.clone().addScaledVector(er, reach);
+    tip.y += height;
+    prev.row.forEach((v, j, row) => m.tri(v, row[(j + 1) % row.length], tip, prev.c));
     tips.push(tip);
-
-    // chevrons down the face: four V bands, apex at the middle of the face
-    const S = fine ? 6 : 4;
-    for (const tk of [0.4, 0.55, 0.7, 0.85]) {
-      const dip = 0.085;
-      band(m, i, (u) => [0.03 + 0.47 * u, tk + dip - 2 * dip * u], S, 0.072, 0.06);
-      band(m, i, (u) => [0.5 + 0.47 * u, tk - dip + 2 * dip * u], S, 0.072, 0.06);
+    const S = fine ? 7 : 4;
+    for (const [t, dip, width] of [[0.36,0.13,0.051], [0.58,0.14,0.065], [0.8,0.16,0.078]]) {
+      for (const sign of [-1,1]) {
+        const path = u => [0.5 + sign * 0.47 * u, t + dip * u];
+        band(m, i, path, S, width, 0.082, 0.015);
+        band(bezel, i, u => [path(u)[0],path(u)[1] - width * 0.65], S, width * 0.34, 0.04);
+      }
     }
-    // crossed bands at the waist
-    band(m, i, (u) => [0.04 + 0.92 * u, 0.02 + 0.26 * u], S + 2, 0.05, 0.04);
-    band(m, i, (u) => [0.96 - 0.92 * u, 0.02 + 0.26 * u], S + 2, 0.05, 0.04, 0.008);
-    // the rim
-    band(m, i, (u) => [0.03 + 0.94 * u, 0.985], 2, 0.05, 0.04);
-    // the frame round the crown's table
-    const c0 = cap(i), c1 = cap(i + 1);
-    const o = (p, dr, dy) => new THREE.Vector3(p.x * (1 + dr / capR), p.y + dy, p.z * (1 + dr / capR));
-    m.quad(o(c0, 0.045, -0.03), o(c1, 0.045, -0.03), o(c1, 0, 0.03), o(c0, 0, 0.03), axis(capY - 0.3));
-    m.quad(o(c0, 0, 0.03), o(c1, 0, 0.03), o(c1, -0.05, 0.008), o(c0, -0.05, 0.008), axis(capY - 0.3));
+    // Interlaced polished feet rise to the first chevron.
+    band(m, i, u => [0.04 + 0.92 * u, 0.345 * u], S+3, 0.055, 0.05);
+    band(m, i, u => [0.96 - 0.92 * u, 0.345 * u], S+3, 0.055, 0.065, 0.024);
   }
-  const chrome = m.build(0.42);
-  return { crystal, chrome, tips, capY };
+  return { crystal, chrome: m.build(0.29), bezel: bezel.build(0.24), tips, capY };
 }
 
 // black marble: a dark stone with thin pale veins that wrap round seamlessly
@@ -198,7 +216,7 @@ function marbleTexture() {
     }
   };
   g.lineCap = 'round'; g.lineJoin = 'round';
-  for (let k = 0; k < 20; k++) vein(rnd() * W, rnd() * H, rnd() * TAU, 18 + rnd() * 40, 0.6 + rnd() * 1.9, 0.12 + rnd() * 0.5, 0);
+  for (let k = 0; k < 20; k++) vein(rnd() * W, rnd() * H, rnd() * TAU, 18 + rnd() * 40, 0.6 + rnd() * 1.9, 0.19 + rnd() * 0.56, 0);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.wrapS = THREE.RepeatWrapping;
@@ -294,8 +312,8 @@ function cupEnvironment(renderer) {
 // the crystal: a physically shaded stone (it reflects the arena) with light inside it
 function crystalMaterial(envMap, fine) {
   const u = { uCamObj: { value: new THREE.Vector3() }, uTime: { value: 0 }, uIgnite: { value: 0 }, uSurge: { value: 0 } };
-  const opts = { color: 0x010a30, metalness: 0.0, roughness: 0.05, envMap, envMapIntensity: 0.4 };
-  const mat = fine ? new THREE.MeshPhysicalMaterial({ ...opts, clearcoat: 1, clearcoatRoughness: 0.03 }) : new THREE.MeshStandardMaterial(opts);
+  const opts = { color: 0x010a30, metalness: 0.0, roughness: 0.065, envMap, envMapIntensity: 0.24 };
+  const mat = fine ? new THREE.MeshPhysicalMaterial({ ...opts, clearcoat: 0.48, clearcoatRoughness: 0.04 }) : new THREE.MeshStandardMaterial(opts);
   mat.defines = { ...(mat.defines || {}), CUP_LAYERS: fine ? 2 : 1, CUP_NORM: fine ? '1.5' : '1.0' };
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, u);
@@ -357,7 +375,10 @@ function crystalMaterial(envMap, fine) {
           float rimF = pow(1.0 - clamp(abs(dot(normalize(normal), normalize(vViewPosition))), 0.0, 1.0), 2.5);
           // deep blue at the edges of each face, electric blue toward the heart. Kept saturated: almost no
           // red or green and not too bright, because the film-style tone curve turns bright blue pale.
-          vec3 body = mix(vec3(0.0, 0.006, 0.11), vec3(0.0, 0.11, 0.8), heart * heart) * (0.4 + 1.0 * shade) + vec3(0.0, 0.08, 0.45) * rimF * 0.3;
+          float glint = exp(-abs(vObj.x) * 14.0) * smoothstep(2.9, 3.7, vObj.y);
+          float depthTint = 0.76 + 0.24 * sin(11.0 * vObj.y + 2.0 * vd.x + 0.47 * uTime);
+          vec3 body = mix(vec3(0.0, 0.014, 0.19), vec3(0.0, 0.16, 1.0), heart * depthTint) * (0.4 + 1.0 * shade) + vec3(0.0, 0.08, 0.45) * rimF * 0.3;
+          body += vec3(0.008, 0.24, 0.6) * glint;
           totalEmissiveRadiance += (body + cracks) * (0.1 + 0.9 * uIgnite + 0.5 * uSurge);
         }`);
   };
@@ -381,7 +402,7 @@ export function buildCup({ accent, renderer, detail = 1 }) {
   chromeMat.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader.replace(
       'vec3 totalSpecular = reflectedLight.directSpecular + reflectedLight.indirectSpecular;',
-      'vec3 totalSpecular = min(reflectedLight.directSpecular, vec3(0.6)) + min(reflectedLight.indirectSpecular, vec3(1.02));',
+      'vec3 totalSpecular = min(reflectedLight.directSpecular, vec3(0.52)) + min(reflectedLight.indirectSpecular, vec3(0.93));',
     );
   };
   chromeMat.customProgramCacheKey = () => 'cup-chrome';
@@ -391,6 +412,8 @@ export function buildCup({ accent, renderer, detail = 1 }) {
   const gemMat = crystalMaterial(envMap, fine);
 
   const geo = cupGeometry(fine);
+  const graphite = new THREE.MeshStandardMaterial({ color: 0x485579, metalness: 0.96, roughness: 0.22, envMap });
+  turn.add(new THREE.Mesh(geo.bezel, graphite));
   const base = baseGeometry();
   const crystal = new THREE.Mesh(geo.crystal, gemMat);
   turn.add(crystal, new THREE.Mesh(geo.chrome, chromeMat), new THREE.Mesh(base.marble, marbleMat), new THREE.Mesh(base.metal, chromeMat));
