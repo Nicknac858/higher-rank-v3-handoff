@@ -6,6 +6,13 @@ Newest first. Dates are 2026, Pacific time. "Owner" = Nick Young (Higher Rank).
 
 ## astra/arena-realism — 21 Dec 2026
 
+### Align the booth controls and verify the integrated arena
+
+- Moved the Run of Show hit area and marker in arena/src/command/desks.js to match the new camera. The original hit area intercepted clicks toward the glass. Verified the three desks, clear glass, pointer, keyboard, reduced motion, phone rotation, URL shortcuts and fallback.
+- Added three checks in arena/tools/check_desks.py for selecting a sponsor, seeing the physical displays change and restoring them on exit. Its optional --sample-motion flag uses test-only hooks in arena/src/command/main.js to sample all 121 camera positions per glide and render checkpoints instead of rasterizing every intermediate frame. The default full-render test remains available.
+- Built with npm run build. Across the branch, Chromium with SwiftShader passed check_seam (20), check_intro (5), check_trophy (10), check_teamnav (10) and check_desks phase 3 --sample-motion (68). Reviewed desktop and phone frames from Home, the floor, Team 3, the trophy, the booth and Sponsors. Hardware frame rates on Intel, discrete GPU and S23 Ultra remain unverified.
+- Compared with the v3.0 build, initial gzip JS and CSS rose about 3.1 kB on Home, 3.4 kB on the floor and 5.4 kB in the booth. The walkouts are byte-identical. They still show the previous seating during the recorded approach.
+
 ### Bring the camera to the player stations
 
 - Rebuilt the chair details, layered upholstery, piping, stitched rank marks, desk cabling and ventilation in arena/src/gear/esports.js and arena/src/tournament/stage.js. Contact shadows under the casters help ground the seats.

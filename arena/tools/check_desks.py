@@ -4,6 +4,9 @@ Runs the built page in headless Chrome (SwiftShader) in ?test mode; prints PASS/
 import sys, time, subprocess, socket, json
 from playwright.sync_api import sync_playwright
 
+# --sample-motion retains all 121 pose samples and pixel checks. Between
+# rendered checkpoints, run the production motion updates without rasterizing.
+sample_motion = '--sample-motion' in sys.argv
 dist, phase = sys.argv[1], int(sys.argv[2])
 s = socket.socket(); s.bind(('127.0.0.1', 0)); port = s.getsockname()[1]; s.close()
 srv = subprocess.Popen([sys.executable, '-m', 'http.server', str(port), '--bind', '127.0.0.1', '--directory', dist],
@@ -29,6 +32,17 @@ def page(b, w, h, query='?test&msaa=0&dpr=0.35', mobile=False, reduced=False):
     return ctx, pg, errs
 
 
+def hover_frames(page, key, count):
+    page.evaluate("""([key, n, sample]) => {
+        __hr.hover(key);
+        if (sample && __hr.sampleHover) {
+            __hr.renderAt({ t: 8, frames: 1 });
+            for (let i = 1; i < n - 1; i++) __hr.sampleHover();
+            __hr.renderAt({ t: 8 + (n - 1) / 60, frames: 1 });
+        } else __hr.renderAt({ t: 8, frames: n });
+    }""", [key, count, sample_motion])
+
+
 try:
     with sync_playwright() as p:
         b = p.chromium.launch(executable_path='/usr/bin/google-chrome', headless=True,
@@ -45,11 +59,11 @@ try:
             hit = pg.evaluate('__hr.hitAt(0, 0.45)')
             check('ray through the centre glass hits no desk', hit is None, hit)
             for key in ['live-content', 'marketing', 'logistics']:
-                pg.evaluate(f"__hr.hover('{key}'); __hr.renderAt({{ t: 8, frames: 30 }})")
+                hover_frames(pg, key, 30)
                 g = pg.evaluate(f"__hr.desks.glow('{key}')")
                 sc = pg.evaluate('__hr.scan()')
                 check(f'{key} glows on hover, no bad pixels', g > 0.9 and sc['bad'] == 0, f"glow {g:.2f}, bad {sc['bad']}")
-            pg.evaluate("__hr.hover(null); __hr.renderAt({ t: 8, frames: 60 })")
+            hover_frames(pg, None, 60)
             g = max(pg.evaluate(f"__hr.desks.glow('{k}')") for k in ['live-content', 'marketing', 'logistics'])
             check('glow fades when the pointer leaves', g < 0.05, f'{g:.3f}')
         check('no page errors (phase 1)', not errs, errs)
@@ -90,7 +104,17 @@ try:
             if has:
                 for key in ['live-content', 'logistics']:
                     pg.evaluate(f"__hr.close({{ instant: true }}); __hr.renderAt({{ t: 50, frames: 1 }}); __hr.open('{key}')")
-                    samples = pg.evaluate('''(() => { const out = []; for (let i = 0; i <= 120; i++) { __hr.renderAt({ t: 51 + i / 60, frames: 1 }); const s = __hr.cameraState(); out.push([s.eye, s.quat, s.k]); } return out; })()''')
+                    samples = pg.evaluate('''(sample) => {
+                        const out = [];
+                        for (let i = 0; i <= 120; i++) {
+                            const t = 51 + i / 60;
+                            if (sample && __hr.sampleCamera && i % 60 !== 0) __hr.sampleCamera(t);
+                            else __hr.renderAt({ t, frames: 1 });
+                            const s = __hr.cameraState();
+                            out.push([s.eye, s.quat, s.k]);
+                        }
+                        return out;
+                    }''', sample_motion)
                     import math
                     steps, turns = [], []
                     for a, b_ in zip(samples, samples[1:]):
@@ -192,8 +216,26 @@ try:
                 check('marketing brief sits on the left (its desk is on the right)', r['right'] < 1366 / 2 + 40, r)
                 mk = pg.evaluate("[...document.querySelectorAll('.cc-markers .cc-marker')].filter((m) => !m.hidden && getComputedStyle(m).opacity !== '0').length")
                 check('markers step aside while a brief is open', mk == 0, mk)
+                # Prove a selection changes physical ribbon and fascia maps, then resets.
+                if pg.query_selector('.cc-slots button'):
+                    pg.evaluate("""window.__slotMaps = () => __hr.arena.anim.leds
+                        .filter(x => ['stage', 'ticker'].includes(x.group))
+                        .map(x => x.mesh.material.uniforms.map.value.uuid)""")
+                    first = pg.evaluate("window.__slotMaps()")
+                    check('an open local slot starts on both physical displays',
+                          pg.is_visible('.cc-slots button[aria-pressed=true] .is-open') and len(set(first)) < len(first))
+                    pg.click('.cc-slots button:first-child >> nth=0')
+                    pg.evaluate("__hr.renderAt({ t: 9.6, frames: 1 })")
+                    changed = pg.evaluate("window.__slotMaps()")
+                    check('choosing Higher Rank updates both displays',
+                          'Higher Rank' in pg.inner_text('.cc-slots button[aria-pressed=true]')
+                          and sum(x != y for x,y in zip(first, changed)) == 2)
                 pg.keyboard.press('Escape'); pg.evaluate("__hr.renderAt({ t: 10, frames: 1 })")
                 st = pg.evaluate(f"({{ vis: ({VIS})('#brief-marketing'), open: document.documentElement.classList.contains('cc-open'), focus: document.activeElement.dataset.desk || null, cam: __hr.cameraState().open }})")
+                if pg.query_selector('.cc-slots button'):
+                    original = pg.evaluate("window.__slotMaps()")
+                    check('leaving Sponsors restores individual arena displays',
+                          len(set(original)) == len(original) and sum(x != y for x,y in zip(changed, original)) == 2)
                 check('Esc closes it and gives focus back to the button', not st['vis'] and not st['open'] and st['focus'] == 'marketing' and st['cam'] is None, st)
                 pg.click(".cc-desks button[data-desk='live-content']"); pg.evaluate("__hr.renderAt({ t: 11, frames: 1 })")
                 r = pg.evaluate("document.querySelector('#brief-live-content').getBoundingClientRect().toJSON()")

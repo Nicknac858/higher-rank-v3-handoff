@@ -98,9 +98,9 @@ export function buildDesks({ room, accent = 0x9d00ff }) {
       wide: { eye: V(0.5, R.tierH + 1.46, 2.08), look: V(1.02, PTOP + 0.06, 0.5), fov: 50 },
       tall: { eye: V(0.55, R.tierH + 1.45, 2.3), look: V(0.75, PTOP - 0.32, 0.72), fov: 64 },
     },
-    anchor: V(0.62, PTOP + 0.5, R.tierZ + 0.3),
+    anchor: V(0.62, PTOP + 0.24, R.tierZ + 0.3),
     glows: [glowPlane(4.2, 0.74, V(0, PTOP + 0.003, R.tierZ + 0.39), 0)],
-    hits: [hitBox(4.4, 1.4, 0.95, V(0, R.tierH + 0.7, R.tierZ + 0.45), 0)],
+    hits: [hitBox(4.4, 1.10, 0.95, V(0, R.tierH + 0.55, R.tierZ + 0.45), 0)],
     glow: 0,
   });
   // the order the brief panels step through

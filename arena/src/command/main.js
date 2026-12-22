@@ -586,6 +586,10 @@ async function boot() {
       hover(key) { hoverKey = key; },
       open(key, { instant = false } = {}) { requestDesk(key, instant); },
       close({ instant = false } = {}) { requestDesk(null, instant); },
+      // Sample real camera motion at 60 Hz without re-rendering all five
+      // video feeds for every position in a trajectory measurement.
+      sampleCamera(t) { placeCamera(t); },
+      sampleHover() { desks.update({ dt: 1 / 60, hover: hoverKey || markerHover, open: cam.open }); },
       cameraState() { return { eye: cur.eye.toArray(), target: tgt.eye.toArray(), quat: camera.quaternion.toArray(), open: cam.open, k: cam.k }; },
       // where a desk's marker lands on screen, in normalised device coordinates
       project(key) { const v = desks.anchorWorld(key).project(camera); return [v.x, v.y, v.z]; },
