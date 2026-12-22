@@ -6,6 +6,12 @@ Newest first. Dates are 2026, Pacific time. "Owner" = Nick Young (Higher Rank).
 
 ## astra/arena-realism — 21 Dec 2026
 
+### Add an offline review build for desktop
+
+- Run `npm run build:offline` in `arena`. Extract the complete review folder and open `index.html` in a WebGL2 browser with graphics acceleration. Keep the three HTML pages and media folder together. The normal production build is unchanged.
+- Added arena/tools/build_offline.mjs and the script in arena/package.json. Ignored its output in .gitignore. Each page embeds its fonts, styles and code to avoid local module restrictions. Separate copies of the shared script make the review folder about 20 MB before compression.
+- Built both variants, checked ZIP integrity, then extracted to a directory with spaces. Verified muted intro playback, Escape, local page links, fonts and WebGL rendering on all three pages in Chromium with networking disabled and SwiftShader test mode.
+
 ### Align the booth controls and verify the integrated arena
 
 - Moved the Run of Show hit area and marker in arena/src/command/desks.js to match the new camera. The original hit area intercepted clicks toward the glass. Verified the three desks, clear glass, pointer, keyboard, reduced motion, phone rotation, URL shortcuts and fallback.
