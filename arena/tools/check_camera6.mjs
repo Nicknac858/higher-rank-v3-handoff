@@ -34,5 +34,15 @@ for(const ratio of [.45,.56,.77,1,1.6,2.1]){
  }
  for(let i=0;i<52;i++){move(paths[i%paths.length],i%10);frames(3+(i%22))}
  rig.go('gear',3,true);frames(1);assert(!rig.moving);
+ rig.go('prize',3,true);frames(1);
+ const before=rig.pose.slice();
+ rig.scale(.75);rig.orbit(.2,1.1,true);frames(1);
+ assert(rig.pose[1]<before[1]&&rig.pose[2]>before[2],'pinch closer and tilt on the trophy');
+ rig.go('floor',3,true);frames(1);assert(rig.pose[1]>16,'reset distance when leaving trophy');
+ rig.go('duo',4,false);frames(132);
+ rig.go('duo',9,false);frames(22);
+ const last=rig.pose[0];frames(1);
+ const atTurn=rig.pose[0];move('duo',8);frames(1);
+ assert(rig.pose[0]-atTurn>(atTurn-last)*.65,'redirect carries angular speed');
 }
 console.log('PASS',count,'camera samples including redirected flights and reduced motion');

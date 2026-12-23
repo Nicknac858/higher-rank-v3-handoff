@@ -9,38 +9,24 @@ import {detectQuality,Governor} from '../quality.js';
 import {buildDuoStage} from '../tournament/stage.js';
 import {buildCup} from '../tournament/cup.js';
 import { cameraRig } from './camera.js';
-import { trim } from './workshop.js';
-import { SharpenEffect,GrainEffect } from '../effects.js';
+import { trim,houseLights } from './workshop.js';
+import {FXAAEffect} from 'postprocessing';
+import {badge,glaze,ink} from './identity.js';
 
 const clamp=T.MathUtils.clamp;
-function chevrons(confirmed){
-  const c=document.createElement('canvas');
-  c.width=512;c.height=288;
-  const g=c.getContext('2d');
-  const color=confirmed?'#ffd192':'#53caff';
-  const glow=g.createRadialGradient(256,144,0,256,144,240);
-  glow.addColorStop(0,confirmed?'#382a25':'#0d3259');glow.addColorStop(1,'#020916');
-  g.fillStyle=glow;g.fillRect(0,0,512,288);
-  g.lineWidth=18;g.shadowBlur=20;g.strokeStyle=g.shadowColor=color;
-  for(const y of [97,148]){
-    g.beginPath();g.moveTo(198,y+38);g.lineTo(256,y);g.lineTo(314,y+38);g.stroke();
-  }
-  g.shadowBlur=0;
-  g.strokeStyle='#9ff6ff18';g.lineWidth=.65;
-  for(let j=0;j<512;j+=5){
-    g.beginPath();g.moveTo(j*1.5,0);g.lineTo(j*1.5-235,288);g.stroke();
-  }
-  const glare=g.createLinearGradient(0,0,512,204);
-  glare.addColorStop(0,'#90caff30');glare.addColorStop(.48,'#81aaff05');glare.addColorStop(.51,'#cedfff14');glare.addColorStop(1,'#090e2a00');
-  g.fillStyle=glare;g.fillRect(0,0,512,288);
-  const tex=new T.CanvasTexture(c);tex.anisotropy=4;tex.colorSpace=T.SRGBColorSpace;return tex;
-}
-
 export async function buildTour(canvas,params,ui){
   const q=detectQuality(params),test=params.has('test');
   if(!q.ok||params.has('nogl'))throw Error('Hardware WebGL2 unavailable');
   const software=q.software&&!test;
-  if(software)Object.assign(q,{dpr:Math.min(.8,Math.sqrt(395000/(innerWidth*innerHeight))),cheap:true,profile:'light',crowd:3500,dust:90,spots:9,washes:0,realSpots:1,trussSegs:48});
+  const ultra=params.get('q')==='high'||params.get('q')==='film';
+  const economy=software&&!ultra;
+  if(economy)Object.assign(q,{dpr:Math.min(1,Math.sqrt(630000/(innerWidth*innerHeight))),cheap:true,profile:'light',crowd:3500,dust:90,spots:9,washes:0,realSpots:1,trussSegs:48});
+  // Respect device pixels on dense phones, bounded by actual render area.
+  if(!economy&&q.mobile&&!q.cheap&&q.tier>1){
+    q.dpr=Math.min(devicePixelRatio||1,ultra?3:2.35,Math.sqrt((ultra?3.6e6:2.05e6)/(innerWidth*innerHeight)));
+  }
+  if(q.cheap&&q.mobile)q.dpr=Math.min(1.25,q.dpr);
+  const typeReady=document.fonts.load('900 96px "Archivo HR"').catch(()=>{});
   const renderer=new T.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance',preserveDrawingBuffer:test});
   const type=renderer.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType;
   const camera=new T.PerspectiveCamera(40,1,.042,350);
@@ -54,16 +40,24 @@ export async function buildTour(canvas,params,ui){
   scene.environment=buildEnvironment(renderer);
   const arena=buildArena({quality:q,renderer,accent,booths:false,
     tickerItems:['HIGHER RANK','ZERO BUILD','DUOS','ONE TROPHY','INVITE ONLY']});
-  const lite=q.mobile||q.cheap||q.tier===1,detail=lite?0:1;
-  const marks=[chevrons(false),chevrons(true)];
-  const stage=buildDuoStage({accent:accent.hex,accentCss:accent.css,materials:arena.M,detail,closeLens:true,badge:t=>marks[+!!t.confirmed]});
+  const lite=(q.mobile&&!ultra)||q.cheap||q.tier===1,detail=lite?0:1;
+  const crystalDetail=Number(q.tier>1&&!economy);
+  await typeReady;
+  const stage=buildDuoStage({accent:accent.hex,accentCss:accent.css,materials:arena.M,detail,closeLens:true,badge:t=>badge(t,detail),trimColor:ink});
+  for(const p of stage.pods){
+    glaze(p.screenMat);glaze(p.plateMat);
+    p.trim=new T.Color(ink(p.i));
+    p.pipingMat.color.copy(p.trim).multiplyScalar(.47);
+    p.pipingMat.emissive.copy(p.trim);
+  }
+  houseLights(scene,detail);
   const accessories=trim(stage,detail);
   // Hold the light rig fixed in world space while the close-up trim changes desk.
   const sweeps=accessories.children.filter(part=>part.renderOrder===3);
   for(const part of sweeps)scene.attach(part);
   let wash=0;
-  const cup=buildCup({accent:accent.hex,renderer,detail});
-  const key=new T.DirectionalLight(0xc1e1ff,2.62),rim=new T.DirectionalLight(0x739bff,3.1);
+  const cup=buildCup({accent:accent.hex,renderer,detail:crystalDetail});
+  const key=new T.DirectionalLight(0xe3efff,2.77),rim=new T.DirectionalLight(0x899cff,3.35);
   const soft=new T.HemisphereLight(0xc1ddff,0x3748cd,1.05);
   const cameraLight=new T.PointLight(0xc8e7ff,6,6,1.65);
   key.position.set(6,10,9);rim.position.set(-6,7,-10);
@@ -72,7 +66,7 @@ export async function buildTour(canvas,params,ui){
   arena.M.chair.normalScale.set(.7,.7);
   // Reflect the seated players' platform directly. Reuse the existing reflection
   // target and the polished-epoxy shader, rather than allocating a second mirror.
-  const edge=new T.PointLight(0x6bbaff,4.1,3.8,1.55);
+  const edge=new T.PointLight(0x87cdff,4.85,4.2,1.55);
   scene.add(edge);
   arena.M.chair.clearcoat=.29;
   arena.M.plastic.roughness=.32;
@@ -85,7 +79,7 @@ export async function buildTour(canvas,params,ui){
   // The apron shares the same planar coordinates. Hide both surfaces in the mirror pass.
   arena.floor.material=deck;
   deck.fragmentShader=deck.fragmentShader
-    .replace('0.55 + 0.42 * rough','0.18 + 0.38 * rough')
+    .replace('0.55 + 0.42 * rough','0.29 + 0.36 * rough')
     .replace('ruv.xy += distort','ruv.xy += .29 * distort')
     .replace('smoothstep(22.0, 13.0, r)','(1.0-smoothstep(13.0, 22.0, r))');
   const u=deck.uniforms;
@@ -97,22 +91,31 @@ export async function buildTour(canvas,params,ui){
     arena.anim.beams.forEach(b=>b.beam.material.uniforms.uCheap.value=1);
     hidden.push(arena.anim.crowd);
   }
-  const composer=new EffectComposer(renderer,{frameBufferType:type,multisampling:lite||test?0:Math.min(2,q.msaa)});
+  // Anti-alias the final picture on mobile and integrated graphics, including
+  // bloom and pixel-shader edges. Use per-sample geometry on desktop as well.
+  const samples=lite||test||software||innerWidth*innerHeight*q.dpr*q.dpr>4.9e6?0:Math.min(2,q.msaa);
+  const composer=new EffectComposer(renderer,{frameBufferType:type,multisampling:samples});
   composer.addPass(new RenderPass(scene,camera));
   const focusPass=(!lite&&!params.has('nodof'))||params.has('dof') ?
-    new DepthOfFieldEffect(camera,{focusDistance:12,focusRange:22,bokehScale:2.7,resolutionScale:.46}):null;
+    new DepthOfFieldEffect(camera,{focusDistance:12,focusRange:22,bokehScale:1.65,resolutionScale:.63}):null;
   if(focusPass)composer.addPass(new EffectPass(camera,focusPass));
   composer.addPass(new EffectPass(camera,
-    new BloomEffect({mipmapBlur:true,luminanceThreshold:1.07,luminanceSmoothing:.35,intensity:.62,radius:.66,levels:5,resolutionScale:lite?.42:.72}),
+    new BloomEffect({mipmapBlur:true,luminanceThreshold:1.07,luminanceSmoothing:.35,intensity:.51,radius:.61,levels:5,resolutionScale:lite?.42:.72}),
     new ToneMappingEffect({mode:ToneMappingMode.ACES_FILMIC})));
-  if(!software)composer.addPass(new EffectPass(camera,new SharpenEffect({amount:.36}),new GrainEffect({amount:.016,haze:.33})));
-  const gov=new Governor(resize,q.targetMs);
+  const edges=new FXAAEffect();
+  edges.minEdgeThreshold=.036;
+  edges.maxEdgeThreshold=.122;
+  composer.addPass(new EffectPass(camera,edges));
+  const gov=new Governor(resize,q.mobile&&!ultra?26:q.targetMs);
+  // Allow recovery on 60 Hz panels once the device sustains vsync.
+  gov.fastMs=Math.max(17.6,gov.fastMs);
   function resize(){
     const w=canvas.clientWidth,h=canvas.clientHeight;
-    const dpr=(test?clamp(Number(params.get('dpr'))||.65,.25,1.6):q.dpr)*gov.current.res;
+    const floor=Math.min(q.dpr,ultra?1.36:q.cheap?.78:q.mobile?1.14:1);
+    const dpr=test?clamp(Number(params.get('dpr'))||.65,.25,2.4):Math.max(floor,q.dpr*gov.current.res);
     camera.aspect=w/h;
     renderer.setPixelRatio(dpr);composer.setSize(w,h,false);
-    reflection.setSize(w*dpr,h*dpr,(lite?.36:.55)*gov.current.refl);
+    reflection.setSize(w*dpr,h*dpr,(lite?.45:.61)*Math.max(.58,gov.current.refl));
   }
   resize();
   let view='floor',selected=4,hot=-1,paused=false,stopped=false;
@@ -148,7 +151,7 @@ export async function buildTour(canvas,params,ui){
     const {moving,focus}=rig.apply(dt);
     if(focusPass){
       focusPass.cocMaterial.focusDistance=focus;
-      focusPass.cocMaterial.focusRange=clamp(focus*focus*4.1,1.43,39);
+      focusPass.cocMaterial.focusRange=clamp(focus*focus*4.95,1.65,39);
     }
     const motion=Number(!paused),sel=view==='floor'?hot:view==='prize'?-1:selected;
     const mix=paused||fastInput?1:1-Math.exp(-dt*7);
@@ -158,11 +161,11 @@ export async function buildTour(canvas,params,ui){
     edge.position.set(5.97*Math.sin(a),3.05,5.97*Math.cos(a));
     arena.update({time,power:powerAt(time+15,!motion),motion,camera,viewHeight:innerHeight*renderer.getPixelRatio(),pixelRatio:renderer.getPixelRatio()});
     arena.anim.halo.position.y=13;
-    arena.anim.crowd.material.uniforms.uScale.value*=1.07;
+    arena.anim.crowd.material.uniforms.uScale.value*=q.mobile?1.29:.98;
     arena.anim.pedestalBeam.material.uniforms.uIntensity.value*=.035;
     for(const l of arena.anim.leds)if(l.group==='ticker')l.mesh.material.uniforms.uIntensity.value*=.32;
     arena.anim.dust.material.uniforms.uFocus.value=focus;
-    u.uReflPower.value=1.49;
+    u.uReflPower.value=1.32;
     // Restrain the lettering on the rim so that the desk hardware stays readable.
     for(const l of arena.anim.leds)if(l.group==='stage')l.mesh.material.uniforms.uIntensity.value*=.54;
     for(const pool of u.uPoolCols.value)pool.multiplyScalar(.21);
@@ -171,13 +174,11 @@ export async function buildTour(canvas,params,ui){
     wash+=((sel>=0?.67:.18)-wash)*mix;
     accessories.userData.wash(time,motion,wash);
     for(const p of stage.pods){
-      const col=p.team.confirmed?0xe2af65:0x438aff;
-      p.screenMat.color.setScalar(.95+.57*p.hot);
-      p.pipingMat.color.setHex(p.team.confirmed?0xb38b54:0x3a6eaa);
-      p.pipingMat.emissive.setHex(p.team.confirmed?0xffbf5c:0x1f79e1);
-      p.slot.uniforms.uColor.value.setHex(col).multiplyScalar(.025+.245*p.hot);
-      p.stripMat.uniforms.uColor.value.setHex(col);
-      p.pipingMat.emissiveIntensity*=.185;
+      p.screenMat.color.setScalar(.95+.13*p.hot);
+      p.plateMat.color.setScalar(.96+.12*p.hot);
+      p.slot.uniforms.uColor.value.copy(p.trim).multiplyScalar(.027+.19*p.hot);
+      p.stripMat.uniforms.uColor.value.copy(p.trim);
+      p.pipingMat.emissiveIntensity*=.19;
       p.pool.uniforms.uIntensity.value*=.35;
     }
     const follow=arena.anim.spots[0];
@@ -216,7 +217,7 @@ export async function buildTour(canvas,params,ui){
       gl.deleteSync(fence);
       fence=null;
       if(!fastInput&&now-frameAt>270)slowFrames++;else slowFrames=0;
-      if(slowFrames>=2){
+      if(slowFrames>=4){
         // Some browsers withhold the renderer name. If rendering consistently
         // falls below four frames a second, keep every angle usable on demand.
         fastInput=true;
@@ -227,7 +228,7 @@ export async function buildTour(canvas,params,ui){
     if(!pending&&(fastInput||paused||test))return;
     pending=false;
     try{draw(now)}catch(e){lost(e);return}
-    if(!test&&(fastInput||(!paused&&count<=8))){
+    if(!test&&(fastInput||(!paused&&count<=12))){
       fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
       frameAt=now;gl.flush();
     }

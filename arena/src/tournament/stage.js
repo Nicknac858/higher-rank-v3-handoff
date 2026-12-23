@@ -148,7 +148,7 @@ function slotMaterial(accentColor) {
   });
 }
 
-export function buildDuoStage({ accent, accentCss, materials: M, detail = 1, badge = null, closeLens = false }) {
+export function buildDuoStage({ accent, accentCss, materials: M, detail = 1, badge = null, closeLens = false, trimColor = null }) {
   const root = new THREE.Group();
   // real-world hardware: racing chairs, thin-bezel monitors, keycap keyboards, mice on stitched mats
   const chairParts = gamingChair({ detail });
@@ -183,6 +183,15 @@ export function buildDuoStage({ accent, accentCss, materials: M, detail = 1, bad
       parts.chairMetal.push(at(new THREE.BoxGeometry(0.003,0.009,0.185),side*0.959,0.385+j*0.024,-0.065));
     }
   }
+  if (closeLens) {
+    // Recess the insignia in a stepped billet and echo the stage fins on each side.
+    parts.chairMetal.push(at(rbox(.84,.432,.023,.01,1),0,.42,-.341));
+    parts.plastic.push(at(rbox(.806,.408,.018,.007,1),0,.42,-.353));
+    for(const side of [-1,1]) for(let i=0;i<4;i++){
+      const fin=rbox(.034,.312,.032,.006,1).rotateZ(-.29*side);
+      parts.chairMetal.push(at(fin,side*(.524+i*.077),.42,-.341));
+    }
+  }
   // the desk: a thinner top with a soft edge on steel T-legs, cable tray, front panel for the team plate
   parts.deskBody.push(at(rbox(2.0, 0.04, 0.74, 0.012), 0, 0.72, 0));
   parts.deskBody.push(at(rbox(1.86, 0.5, 0.04, 0.012), 0, 0.42, -0.31));
@@ -211,9 +220,9 @@ export function buildDuoStage({ accent, accentCss, materials: M, detail = 1, bad
   const [, panelIM, , , keycapIM] = instanced;
   const kit = new THREE.Color();
   TEAMS.forEach((team, i) => {
-    kit.set(badge ? 0x213550 : team.id === 5 ? 0x37659d : TEAM_KITS[i % TEAM_KITS.length]).multiplyScalar(0.5);
+    kit.set(trimColor ? trimColor(i) : badge ? 0x213550 : team.id === 5 ? 0x37659d : TEAM_KITS[i % TEAM_KITS.length]).multiplyScalar(trimColor?.13:.5);
     panelIM.setColorAt(i, kit);
-    keycapIM.setColorAt(i, kit.set(badge ? 0x213550 : team.id === 5 ? 0x152843 : TEAM_KEYCAPS[i % TEAM_KEYCAPS.length]));
+    keycapIM.setColorAt(i, kit.set(badge ? 0x354660 : team.id === 5 ? 0x152843 : TEAM_KEYCAPS[i % TEAM_KEYCAPS.length]));
   });
 
   const screenGeo = merge(SEATS.flatMap((x) => shift(desk.S, x, 0.74, -0.08)));
@@ -225,9 +234,9 @@ export function buildDuoStage({ accent, accentCss, materials: M, detail = 1, bad
   // v2.2: white light bars up both ends of the desk front (the white
   // accents of a broadcast desk); they come on with the station
   const edgeGeo = merge([-1, 1].map((sx) => { const g = new THREE.PlaneGeometry(0.024, 0.5); g.rotateY(Math.PI); g.translate(sx * 0.905, 0.42, -0.334); return g; }));
-  const plateGeo = new THREE.PlaneGeometry(0.72, 0.36);
+  const plateGeo = new THREE.PlaneGeometry(closeLens?.782:.72,closeLens?.387:.36);
   plateGeo.rotateY(Math.PI);
-  plateGeo.translate(0, 0.42, -0.334);
+  plateGeo.translate(0, 0.42, closeLens?-.363:-.334);
   const slotGeo = new THREE.PlaneGeometry(2.35, 2.55);
   slotGeo.rotateX(-Math.PI / 2);
   slotGeo.translate(0, 0.006, 0.42);
@@ -259,7 +268,7 @@ export function buildDuoStage({ accent, accentCss, materials: M, detail = 1, bad
     const kitCol = new THREE.Color(badge ? 0x3078bc : team.id === 5 ? 0x3bdfff : TEAM_KITS[i % TEAM_KITS.length]);
     const pipingMat = new THREE.MeshStandardMaterial({ color: kitCol, roughness: 0.5, metalness: 0.1, emissive: kitCol, emissiveIntensity: 0 });
     const stripMat = stripMaterial({ color: accent, intensity: 3.0 });
-    const plateMat = new THREE.MeshBasicMaterial({ map: badge ? badge(team) : plateTexture(team, accentCss), transparent: true, color: new THREE.Color(0, 0, 0), toneMapped: false });
+    const plateMat = new THREE.MeshBasicMaterial({ map: badge ? screenMat.map : plateTexture(team, accentCss), transparent: !closeLens, color: new THREE.Color(0, 0, 0), toneMapped: false });
     const slot = slotMaterial(accent);
     // Set the numerals in the visible part of each panel from the shoulder shot.
     const screen = team.id === 5 ? screenGeo.clone() : screenGeo;

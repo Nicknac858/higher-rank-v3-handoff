@@ -33,6 +33,17 @@ function upholstery(detail) {
     return [w*u,y,z];
   }
   pad(crown,32,22);
+  // Rolled inset on the head pillow. Follow the curved leather so the
+  // highlights move with the stuffing without a flat decal or floating ID.
+  for(const level of [.22,.28]){
+    const row=Array.from({length:19},(_,i)=>{
+      const u=(i-9)/11;
+      const [x,y,z]=crown(u,level-.07*Math.abs(u));
+      return [x,y,z+.0006];
+    });
+    welt.push(line(row,.0018,20));
+    if(detail)stitch(row.map(([x,y,z])=>[x,y+.003,z+.0015]),.00072,26);
+  }
   for(const s of [-1,1]){
     const contour=Array.from({length:23},(_,i)=>crown(s*.94,.045+.92*i/22));
     welt.push(line(contour,.003,24));
@@ -57,6 +68,14 @@ function upholstery(detail) {
   for(let j=0;j<36;j++){
     const a=Math.PI*2*j/36;
     vents.push(place(new T.BoxGeometry(.0016,.006,.0009).translate(0,.035,.141).rotateZ(a)));
+  }
+  // Fine inner ring, vent slots and brushed clamps around the earcup.
+  silver.push(place(new T.TorusGeometry(.042,.00085,6,56).translate(0,0,.1418)));
+  for(let j=0;j<48;j++){
+    const a=Math.PI*2*j/48;
+    if(j%12>8)continue;
+    const slot=new T.BoxGeometry(.0014,.004,.0009).translate(0,.038,.142).rotateZ(a);
+    (j%12===0?silver:vents).push(place(slot));
   }
   for(const s of [-1,1]){
     silver.push(place(new T.CylinderGeometry(.007,.007,.006,10).rotateX(Math.PI/2).translate(.052*s,.015,.12)));
@@ -99,4 +118,57 @@ export function trim(stage,detail) {
   }
   for(const [group,mat] of parts)rig.add(new T.Mesh(merge(group),mat));
   return rig;
+}
+
+// A brushed plinth under the marble and stadium floodlights mounted to the
+// balcony. The whole ring of luminaires shares one instanced draw and no
+// additional shadow maps or scene lights.
+export function houseLights(scene,detail){
+  const metal=new T.MeshStandardMaterial({color:0x6f87a7,roughness:.26,metalness:.86,envMapIntensity:1.38});
+  const blue=new T.MeshBasicMaterial({color:new T.Color(.059,.46,1.45),toneMapped:false});
+  const turn=path=>new T.LatheGeometry(path.map(p=>new T.Vector2(...p)),detail?160:96);
+  const step=turn([[1.353,.906],[1.373,.927],[1.373,.957],[1.35,.966],[1.328,.966]]);
+  const lip=turn([[1.285,1.137],[1.296,1.154],[1.296,1.183],[1.26,1.224],[1.103,1.224]]);
+  const semis=[];
+  for(let i=0;i<12;i++){
+    const a=i*Math.PI/6;
+    semis.push(new T.CylinderGeometry(1.31,1.316,.018,12,1,true,a+.031,Math.PI/6-.062).translate(0,1.073,0));
+  }
+  scene.add(new T.Mesh(merge([step,lip]),metal),new T.Mesh(merge(semis),blue));
+  const banks=new T.InstancedMesh(new T.PlaneGeometry(8,4.8),new T.ShaderMaterial({
+    depthWrite:false,transparent:true,blending:T.AdditiveBlending,
+    vertexShader:`
+      varying vec2 st;
+      varying float brightness;
+      void main(){
+        vec3 p = instanceMatrix[3].xyz;
+        vec3 toward = normalize(cameraPosition - p);
+        float cosine = max(0.,dot(toward,normalize(-p)));
+        brightness = .13+.87*pow(cosine,36.);
+        st = uv-.5;
+        gl_Position = projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);
+      }`,
+    fragmentShader:`
+      varying vec2 st;
+      varying float brightness;
+      void main(){
+        vec2 p = st*vec2(8.,4.8);
+        vec2 cell = vec2(clamp(floor(p.x/.45+.5),-2.,2.),step(0.,p.y)-.5);
+        float radius = length(p-cell*vec2(.45,.44));
+        float aa = min(.17,fwidth(radius)*.65);
+        float emitter = 1.-smoothstep(.12-aa,.165+aa,radius);
+        float pool = exp(-dot(p,p)*.87);
+        float streak = exp(-abs(p.y)*7.3-abs(p.x)*.92);
+        vec3 color = vec3(1.97,2.72,3.45)*emitter+vec3(.14,.38,1.)*(pool*.45+streak*.48);
+        gl_FragColor = vec4(color*brightness,1.);
+      }`
+  }),12);
+  const unit=new T.Object3D();
+  for(let i=0;i<12;i++){
+    const a=(i+.5)*Math.PI/6;
+    unit.position.set(41.74*Math.sin(a),10.52,41.74*Math.cos(a));
+    unit.lookAt(0,1.1,0);unit.updateMatrix();
+    banks.setMatrixAt(i,unit.matrix);
+  }
+  scene.add(banks);
 }

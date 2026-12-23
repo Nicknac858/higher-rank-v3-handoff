@@ -7,7 +7,8 @@ const params=new URLSearchParams(location.search),local=location.protocol==='fil
 const views=['floor','duo','gear','seat','prize'];
 const order=TEAMS.map((_,i)=>i).sort((a,b)=>TEAM_ANGLE[a]-TEAM_ANGLE[b]);
 const locked=TEAMS.filter(t=>t.confirmed).length;
-const side=i=>(i<5?'Left':'Right')+' · '+['Rear','Rear middle','Center','Front middle','Front'][i%5];
+const number=i=>String(TEAMS[i].id).padStart(2,'0');
+const team=i=>'Team '+number(i);
 const status=i=>TEAMS[i].confirmed?'Duo confirmed':TEAMS[i].seats.filter(Boolean).length?'One open seat':'Two open seats';
 const players=i=>TEAMS[i].seats.some(Boolean)?TEAMS[i].seats.map(s=>s||'Open').join('  /  '):'Two open seats';
 const touch=matchMedia('(pointer:coarse)').matches;
@@ -19,14 +20,23 @@ function info(i){
  const current=i>=0&&view!=='prize';
  main.dataset.locked=!!(current&&TEAMS[i].confirmed);
  $('#eyebrow span').textContent=current?status(i):view==='prize'?'Higher Rank':'Invite only';
- const title=current?side(i).split(' · ').reverse():view==='prize'?['Championship','Trophy']:['Zero Build','Duos'];
+ const badge=current&&(view==='duo'||view==='floor');
+ main.dataset.badge=String(badge);
+ const title=current?['Team',number(i)]:view==='prize'?['Championship','Trophy']:['Zero Build','Duos'];
  if(current&&view==='seat')title.splice(0,2,'Player','POV');
  if(current&&view==='gear')title.splice(0,2,'Stage','Headset');
  const accent=document.createElement('span');accent.textContent=title[1];
- $('h1').replaceChildren(title[0]+' ',accent);
+ const heading=$('h1');
+ heading.replaceChildren(title[0]+' ',accent);
+ // Replace the foil with each new selection so its one glint has a natural end.
+ if(badge){
+   const foil=document.createElement('i');
+   foil.setAttribute('aria-hidden','true');
+   heading.prepend(foil);
+ }
  const instructions=touch?'Swipe to switch duos':'Scroll to switch duos';
  const roster=current&&TEAMS[i].seats.some(Boolean)?players(i):instructions;
- $('#info').textContent=current?(view==='gear'||view==='seat'?side(i):roster):view==='prize'?'Ten duos. One trophy.':locked+' confirmed   ·   '+(TEAMS.length-locked)+' open';
+ $('#info').textContent=current?(view==='gear'||view==='seat'?team(i)+'   ·   '+instructions:roster):view==='prize'?'Ten duos. One trophy.':locked+' confirmed   ·   '+(TEAMS.length-locked)+' open';
 }
 function paint(){
  main.dataset.view=view;
@@ -35,10 +45,11 @@ function paint(){
  $('#back span').textContent=({gear:'Back to duo',seat:'Back to duo',prize:'Back to '+({floor:'arena',duo:'duo',gear:'headset',seat:'player view'}[prior])})[view]||'Back to arena';
  $('#strip').hidden=!desk;
  $('#guide').hidden=!floor&&!cup;
- $('#guide span').textContent=cup?'Drag to rotate':touch?'Drag to rotate · Tap a duo':'Scroll or drag to rotate';
+ $('#guide span').textContent=cup?(touch?'Drag or pinch':'Drag to rotate'):touch?'Drag to rotate · Tap a duo':'Scroll or drag to rotate';
  $('#detail').hidden=view!=='duo';
  $('#advance').textContent=({floor:'Explore duos',duo:'Take a seat',gear:'Take a seat',seat:'See trophy',prize:'Back to arena'})[view];
  $('#advance').hidden=cup&&prior==='floor';
+ main.dataset.paused=String(paused);
  $('#pause').textContent=paused?'Resume motion':'Pause motion';
  $('#trophy').hidden=cup||limited;
  $('#recenter').hidden=limited;
@@ -103,13 +114,26 @@ $('#next').onclick=()=>step(1);
 $('#recenter').onclick=()=>{close();navigate('floor',4,'replace');world?.center()};
 $('#trophy').onclick=()=>{close();navigate('prize')};
 $('#pause').onclick=()=>{paused=!paused;close();navigate(view,chosen,null)};
+// Quality is local to this visit. Shared seats open with automatic graphics.
+const quality=$('#quality select');
+quality.value=['light','high'].includes(params.get('q'))?params.get('q'):'';
+quality.onchange=()=>{
+ const u=new URL(location.href);
+ if(quality.value)u.searchParams.set('q',quality.value);else u.searchParams.delete('q');
+ if(view!=='floor')u.searchParams.set('view',view);else u.searchParams.delete('view');
+ if(isDesk())u.searchParams.set('pair',chosen+1);else u.searchParams.delete('pair');
+ if(paused)u.searchParams.set('reduced','');else u.searchParams.delete('reduced');
+ location.replace(u);
+};
 $('#share').hidden=local;
 $('#share').onclick=async()=>{
  close();
+ const url=new URL(location.href);
+ for(const key of ['q','reduced','test','dpr'])url.searchParams.delete(key);
  try{
-   if(navigator.share)await navigator.share({url:location.href,title:document.title});
-   else{await navigator.clipboard.writeText(location.href);notify('Link copied')}
- }catch(e){if(e.name!=='AbortError')window.prompt('Share this link',location.href)}
+   if(navigator.share)await navigator.share({url:url.href,title:document.title});
+   else{await navigator.clipboard.writeText(url.href);notify('Link copied')}
+ }catch(e){if(e.name!=='AbortError')window.prompt('Share this link',url.href)}
 };
 let timer;
 function notify(s){
@@ -124,12 +148,15 @@ document.onfullscreenchange=()=>$('#expand').setAttribute('aria-label',document.
 for(const i of order){
  const b=document.createElement('button'),tag=document.createElement('span'),mark=document.createElement('i');
  mark.dataset.i=b.dataset.i=i;tag.textContent=status(i);
- b.append(side(i),tag);
- b.setAttribute('aria-label',side(i)+', '+status(i)+', '+players(i));
+ b.append(team(i),tag);
+ b.setAttribute('aria-label',team(i)+', '+status(i)+', '+players(i));
  if(TEAMS[i].confirmed)mark.className=b.className='locked';
  b.onclick=()=>{if(!limited){panel.close();navigate('duo',i)}};
  $('#dial').append(mark);$('#list').append(b)
 }
+// The roster reads numerically. The dial always tracks physical neighbours.
+const rows=Array.from($('#list').children);
+$('#list').replaceChildren(...rows.sort((a,b)=>Number(a.dataset.i)-Number(b.dataset.i)));
 for(const button of document.querySelectorAll('.lineup'))button.onclick=()=>{close();panel.showModal()};
 $('#close').onclick=()=>panel.close();
 panel.onclick=e=>{const r=panel.getBoundingClientRect();if(e.target===panel&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))panel.close()};
@@ -139,7 +166,7 @@ addEventListener('wheel',e=>{
  const d=(Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY)*(e.deltaMode?32:1);
  if(!isDesk()){select(-1);world.orbit(Math.max(-.55,Math.min(.55,d*.0034)));return}
  const t=performance.now();
- if(t-last>220){dist=0;latched=false}
+ if(t-last>220||(latched&&Math.sign(d)!==Math.sign(dist)&&Math.abs(d)>24)){dist=0;latched=false}
  last=t;
  if(latched)return;
  dist+=d;
@@ -151,7 +178,7 @@ function spread(){const [a,b]=[...pointers.values()];return Math.hypot(a.x-b.x,a
 canvas.onpointerdown=e=>{
  if(!world||e.button!==0||limited||main.getAttribute('aria-busy')==='true')return;
  canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,e);
- if(pointers.size===2){drag=null;pinch=spread();return}
+ if(pointers.size>=2){drag=null;pinch=spread();return}
  drag={x:e.clientX,y:e.clientY,px:e.clientX,py:e.clientY,held:false,id:e.pointerId};
 };
 canvas.onpointermove=e=>{
@@ -159,7 +186,7 @@ canvas.onpointermove=e=>{
  if(pointers.has(e.pointerId))pointers.set(e.pointerId,e);
  if(pointers.size>1){
    const next=spread();
-   if(view==='floor'&&pinch&&next)world.scale(pinch/next);
+   if(!isDesk()&&pinch&&next)world.scale(pinch/next);
    pinch=next;return
  }
  if(drag){
@@ -205,7 +232,7 @@ function ready(){main.setAttribute('aria-busy','false')}
 function failed(e){
  console.warn('Arena rendering unavailable',e);
  limited=true;world=null;main.classList.add('limited');
- $('#fallback').hidden=false;$('#pause').hidden=true;
+ $('#fallback').hidden=false;$('#pause').hidden=true;$('#quality').hidden=true;
  for(const b of $('#list').children){b.disabled=true;b.querySelector('span').textContent=players(+b.dataset.i)}
  ready();paint();
 }

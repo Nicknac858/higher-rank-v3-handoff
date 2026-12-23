@@ -65,10 +65,14 @@ export function audience(points, uniforms, lite) {
         float pulse = exp(-max(uWaveWidth,1.) * (1.-cos(angle-uWave))) * uWaveOn;
         vec3 p = position;
         float sway = sin(t*(.72+seed) + id*1.37 + .45*sin(.53*t+id));
-        p.x += uv.y*uv.y*.075*sway;
-        p.y += uv.y*(pulse*.11 + .02*sin(t*1.5+id));
+        // Small local reactions propagate along a seating block, offset per person.
+        float response = smoothstep(.57,.94,sin(5.*angle+.91*t+.32*base.y+.65*seed+.48*sin(.31*t)));
+        float cheer = response*smoothstep(.22,.8,seed)*uMotion;
+        p.x += uv.y*uv.y*(.071+.061*cheer)*sway;
+        p.y += uv.y*(pulse*.11 + .021*sin(t*1.5+id)+cheer*(.116+.04*sin(t*4.4+id)));
         vUV = vec2((mod(id,8.)+mix(uv.x, 1.-uv.x, step(.5,seed)))/8.,uv.y);
-        vLight = (vec3(.045,.12,.4)*(.34+.66*seed) + uWaveColor*pulse*.68)*uPower;
+        vec3 rim = mix(vec3(.045,.12,.4),vec3(.24,.16,.42),.41+.33*sin(6.*angle+base.y));
+        vLight = (rim*(.33+.65*seed) + uWaveColor*pulse*.68+vec3(.07,.14,.25)*cheer)*uPower;
         gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(p,1.);
       }`,
     fragmentShader: `

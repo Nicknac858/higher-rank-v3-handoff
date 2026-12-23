@@ -82,7 +82,7 @@ function band(m, i, path, segs, bw, h, lift = 0) {
 }
 
 function cupGeometry(fine) {
-  const L = fine ? 22 : 14;
+  const L = fine ? 36 : 18;
   // ---- the crystal: a six-sided stone following the outline, with a cut crown on top ----
   const cm = mesher();
   const CS = 0.955; // the stone sits just inside the chrome
@@ -153,7 +153,7 @@ function cupGeometry(fine) {
     const top = vertexPt(i, 1);
     const height = wing ? HORN : 0.145;
     const reach = wing ? 0.31 : 0.104;
-    const count = fine ? 7 : 4;
+    const count = fine ? 10 : 5;
     for (let k = 1; k < count; k++) {
       const u = k / count;
       const c = top.clone().addScaledVector(er, reach * u * (1.25 - 0.25 * u));
@@ -164,7 +164,7 @@ function cupGeometry(fine) {
     tip.y += height;
     prev.row.forEach((v, j, row) => m.tri(v, row[(j + 1) % row.length], tip, prev.c));
     tips.push(tip);
-    const S = fine ? 7 : 4;
+    const S = fine ? 10 : 5;
     for (const [t, dip, width] of [[0.36,0.13,0.051], [0.58,0.14,0.065], [0.8,0.16,0.078]]) {
       for (const sign of [-1,1]) {
         const path = u => [0.5 + sign * 0.47 * u, t + dip * u];
@@ -366,12 +366,16 @@ function crystalMaterial(envMap, fine) {
             // bend the space a little so the cracks run jagged, not as a honeycomb
             p += 0.16 * (vec3(cupNoise(p * 2.7), cupNoise(p * 2.7 + 7.1), cupNoise(p * 2.7 + 13.3)) - 0.5);
             vec2 sh = cupShards(p * (k == 0 ? vec3(5.2, 2.6, 5.2) : vec3(2.4, 1.5, 2.4)) + fk * 5.7);
-            float crack = 1.0 - smoothstep(0.0, k == 0 ? 0.03 : 0.07, sh.x);
+            // Integrate subpixel inclusions over the pixel footprint. Keep total
+            // energy stable as the stone recedes and avoid a sparkling staircase.
+            float width = k == 0 ? .036 : .07;
+            float footprint = max(width,min(.24,fwidth(sh.x)*1.2));
+            float crack = (width / footprint)*(1.-smoothstep(0.,footprint,sh.x));
             // not every edge is cracked: fractures run for a while and stop, like real stone
             crack *= smoothstep(0.3, 0.62, cupNoise(p * 1.9 + 3.0 + fk * 9.0));
             // lightning: a shard's cracks fire now and then, each at its own moment, with a fast flicker
             float fire = smoothstep(0.6, 0.88, cupNoise(vec3(sh.y * 23.0 + fk * 3.1, uTime * 1.5 + fk * 5.0, p.y * 0.8)));
-            float flick = 0.7 + 0.3 * sin(uTime * 41.0 + sh.y * 60.0);
+            float flick = 0.85 + 0.15 * sin(uTime * 9.0 + sh.y * 60.0);
             shade += (0.4 + 1.2 * sh.y) / (1.0 + fk);
             cracks += mix(vec3(0.03, 0.3, 1.0), vec3(0.7, 0.9, 1.0), fire) * crack * (0.5 + 3.2 * fire * flick) / (1.0 + fk * 0.6);
           }
@@ -383,7 +387,11 @@ function crystalMaterial(envMap, fine) {
           float depthTint = 0.76 + 0.24 * sin(11.0 * vObj.y + 2.0 * vd.x + 0.47 * uTime);
           vec3 body = mix(vec3(0.0, 0.014, 0.19), vec3(0.0, 0.16, 1.0), heart * depthTint) * (0.4 + 1.0 * shade) + vec3(0.0, 0.08, 0.45) * rimF * 0.3;
           float flash = dot(reflect(vd,stoneN),normalize(vec3(.78*sin(.39*uTime),.62,.85)));
-          body += vec3(.14,.46,.85)*smoothstep(.974,.999,flash) + vec3(.008,.24,.6)*glint;
+          body += vec3(.17,.58,.92)*smoothstep(.968,.999,flash) + vec3(.008,.24,.6)*glint;
+          // Second, deeper reflection in the cut facets.
+          vec3 internal = reflect(ray,stoneN);
+          float ribbon = abs(internal.y-.22*internal.x-.29-.09*sin(.67*uTime));
+          body += vec3(.026,.21,.49)*exp(-ribbon*16.)*(.34+.66*heart);
           totalEmissiveRadiance += (body + cracks) * (0.1 + 0.9 * uIgnite + 0.5 * uSurge);
         }`);
   };
@@ -403,7 +411,7 @@ export function buildCup({ accent, renderer, detail = 1 }) {
   body.add(turn);
 
   const envMap = cupEnvironment(renderer);
-  const chromeMat = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 1.0, roughness: 0.06, envMap, envMapIntensity: 1.15 });
+  const chromeMat = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 1.0, roughness: 0.097, envMap, envMapIntensity: 1.08 });
   chromeMat.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader.replace(
       'vec3 totalSpecular = reflectedLight.directSpecular + reflectedLight.indirectSpecular;',
@@ -427,12 +435,21 @@ export function buildCup({ accent, renderer, detail = 1 }) {
     crystal.worldToLocal(gemMat.userData.u.uCamObj.value);
   };
   // the turned chrome stem between base and cup
-  const stem = new THREE.LatheGeometry([[0.69, 0.83], [0.71, 0.845], [0.71, 0.865], [0.6, 0.89], [0.43, 0.935], [0.35, 0.99], [0.372, 1.03], [0.34, 1.07], [0.315, 1.1]].map(([r, y]) => new THREE.Vector2(r, y + LIFT)), fine ? 64 : 40);
+  const stem = new THREE.LatheGeometry([[0.69, 0.83], [0.71, 0.845], [0.71, 0.865], [0.6, 0.89], [0.43, 0.935], [0.35, 0.99], [0.372, 1.03], [0.34, 1.07], [0.315, 1.1]].map(([r, y]) => new THREE.Vector2(r, y + LIFT)), fine ? 128 : 64);
   turn.add(new THREE.Mesh(stem, chromeMat));
+  if(fine){
+    // Two concentric turned profiles catch the environment at grazing angles.
+    const collar = new THREE.LatheGeometry(
+      [[.682,.825],[.707,.831],[.701,.84],[.681,.845],[.675,.82]].map(([r,y])=>new THREE.Vector2(r,y+LIFT)),128);
+    const fillet = new THREE.LatheGeometry(
+      [[.343,.978],[.365,.986],[.365,1.002],[.353,1.011]].map(([r,y])=>new THREE.Vector2(r,y+LIFT)),128);
+    turn.add(new THREE.Mesh(collar,graphite),new THREE.Mesh(fillet,graphite));
+  }
 
   // the name collar under the stem: the name four times round; the nearest one turns to face the camera
   const bandMap = nameplate();
   bandMap.wrapS = THREE.RepeatWrapping;
+  bandMap.anisotropy = Math.min(8,renderer.capabilities.getMaxAnisotropy());
   bandMap.repeat.x = 4;
   const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.69, 0.69, 0.14, 96, 1, true, -Math.PI, TAU), new THREE.MeshBasicMaterial({ map: bandMap, color: new THREE.Color(0.7, 0.7, 0.7), toneMapped: false }));
   plate.position.y = 0.76 + LIFT;

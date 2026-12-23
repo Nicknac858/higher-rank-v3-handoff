@@ -40,7 +40,11 @@ def tap(pt):
 def check(v,i=None):
  frame=advance()
  assert frame['view']==v,(v,frame)
- if i!=None:assert frame['selected']==i,(i,frame['selected'])
+ if i!=None:
+  assert frame['selected']==i,(i,frame['selected'])
+  if v in ['duo','seat','gear']:
+   name='TEAM %02d'%(i+1)
+   assert name in pg.locator('h1' if v=='duo' else '#info').inner_text().upper(),name
  return frame
 def visible():
  return pg.evaluate("""()=>{const r=['header','h1','#back','#strip','#actions','#info','#eyebrow'];
@@ -53,7 +57,7 @@ def visible():
  return errs}""")
 with sync_playwright() as p:
  b=p.chromium.launch(executable_path=os.environ.get('CHROME','/usr/bin/google-chrome'),headless=True,args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--enable-webgl'])
- pg=scene('test&q='+('light' if phone else 'high')+'&dpr='+('1' if '--shots' in sys.argv else '.42'))
+ pg=scene('test&q='+('mid' if phone else 'high')+'&dpr='+('1' if '--shots' in sys.argv else '.42'))
  assert not pg.locator('main.limited').count(),errors
  start=pg.evaluate('__tour.frame().camera')
  mid=advance(750)['camera']
@@ -93,12 +97,15 @@ with sync_playwright() as p:
   pg.evaluate("()=>{for(let n=0;n<23;n++)window.dispatchEvent(new WheelEvent('wheel',{deltaY:90}))}")
  turn=advance(434)
  nextshot=check('duo',9)
+ shot('ten')
  assert turn['camera']!=nextshot['camera'] and turn['camera']!=duo['camera']
  pg.locator('#prev').click();check('duo',4)
  pg.locator('#next').click();check('duo',9)
  print('PASS one neighbouring duo per gesture and both navigation buttons')
  pg.locator('header .lineup').click()
  assert pg.locator('#list button').count()==10
+ assert [t.split('\n')[0] for t in pg.locator('#list button').all_inner_texts()]==['Team %02d'%j for j in range(1,11)]
+ shot('lineup')
  pg.locator('#list button[data-i="0"]').click()
  check('duo',0)
  assert 'pair=1' in pg.url and pg.locator('main').get_attribute('data-locked')=='true'

@@ -4,6 +4,20 @@ Newest first. Dates are 2026, Pacific time. "Owner" = Nick Young (Higher Rank).
 
 ---
 
+## astra/v6-1-finish — 23 Dec 2026
+
+### Team numbers, lighting and camera
+
+- In arena/arena.html and arena/src/arena6/{app.js,floor.css,identity.js}, replaced location names with the roster's team IDs. Team 10 occupies the former front right position. The lineup lists teams numerically and swipes follow physical neighbours. The beveled overlay, glass monitors and desk fascias share the same number. No labels above the chairs. The arena menu offers Auto, Ultra and Light. A shared seat opens with automatic graphics.
+- In arena/src/arena6/{world.js,workshop.js}, arena/src/tournament/{stage.js,cup.js} and arena/src/audience.js, added individual upholstery accents, stitched head pillows, headset hardware, balcony lamps, crowd reactions and a turned plinth. Added pixel filtering to fine crystal veins, smoothed the trophy ribs, used the detailed crystal on standard mobile and added postprocess antialiasing on every profile. Retained the low-cost software rendering path and reduced motion support.
+- In arena/src/arena6/camera.js preserved velocity on redirects, softened the rise from the chairs, widened portrait player framing and enabled vertical orbit and pinch distance on the trophy. Updated the glass controls in arena/src/style.css. In arena/src/command/main.js, use wheel event timestamps and allow a longer inertia tail for small trackpad deltas so slow frames don't split a single gesture.
+- Cost versus V6 for the public floor is about 4.2 KB more compressed JavaScript and 2.2 KB more compressed CSS. Ten shared screen textures need about 15 MiB with mipmaps on full detail or 3.75 MiB on mobile Auto. The new lamps and pedestal add three draw calls per scene pass. Full trophy geometry measured 18,948 triangles out of a 40,000 budget. Resolution and reflection quality adapt locally. Ultra can cost more GPU time and memory on older phones.
+
+### Checks
+
+- Built with npm run build and npm run build:offline. Ran arena/tools/check_camera6.mjs (61,410 samples) and check_arena6.py on desktop and mobile viewports with SwiftShader. Verified 20 chair targets, gesture order, team numbers, roster, detail views and no-WebGL fallback. Checked control layout at 12 additional sizes and changed graphics profiles at Team 10. The separate read-only build excludes the form and invite API. Checked the extracted ZIP in offline Chromium.
+- Intro 5/5, seam 20/20, team navigation 10/10 and trophy 10/10. The first Command Center run passed 65/68 with sampled motion. One long scroll triggered a second desk and shifted the two subsequent expectations during parallel WebGL work. A separate run also exposed a missed wheel step. After changing the event timing, reran the affected Command Center group in isolation, 8/8 passed. No physical phone or gaming GPU benchmark.
+
 ## astra/v6-floor — 22 Dec 2026
 
 ### Input responsiveness on software WebGL

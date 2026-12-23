@@ -164,3 +164,138 @@ h1{word-spacing:.075em}
 }
 @media(max-width:365px){[data-view=prize] #guide{display:none}}
 @media(orientation:landscape) and (max-width:610px){h1{font-size:20px}#guide,#detail{display:none}}
+
+/* Broadcast nameplate. The steel lip, sapphire return and translucent
+   face are independent layers. Only the foil moves during a selection. */
+main{--tone:201;--lit:#82e4ff;--flare:#31bcff}
+main[data-locked=true]{--tone:36;--lit:#ffe2a2;--flare:#ffb45b}
+#logo svg{filter:drop-shadow(0 2px #145389) drop-shadow(0 0 9px #008aff52)}
+#eyebrow{color:var(--lit);text-shadow:0 1px 3px #000,0 1px 9px #05152b}
+#eyebrow i{
+ background:radial-gradient(circle at 38% 25%,white 0%,currentColor 44%,#163771 115%);
+ box-shadow:0 0 0 1px #040e20,0 0 0 2px #bbdfff38,0 0 10px currentColor}
+.intro{justify-items:start;filter:drop-shadow(0 4px 7px #0008)}
+h1,h2{
+ color:transparent;background:linear-gradient(#fff 15%,#ecf8ff 48%,#bdcfe6 55%,#fff 89%);
+ background-clip:text;-webkit-background-clip:text;text-shadow:none;
+ filter:drop-shadow(0 1px #456397) drop-shadow(0 2px #050e22)}
+h1 span{display:inline-block;color:transparent;letter-spacing:-.01em;
+ background:linear-gradient(#f0fbff 1%,#96ebff 25%,#27a7fc 64%,#86e8ff 95%);background-clip:text;-webkit-background-clip:text}
+[data-badge=true] h1{
+ --cut:polygon(4% 0,100% 0,100% 68%,91% 100%,0 100%,0 26%);
+ font-size:clamp(37px,3.55vw,84px);line-height:1.06;isolation:isolate;position:relative;
+ padding:.06em 1.18em .08em .42em;letter-spacing:.012em;word-spacing:.025em;
+ font-variation-settings:'wdth' 95;font-variant-numeric:tabular-nums;
+ color:#f6fcff;text-shadow:0 1px #9aafc9,0 2px #36517f,0 4px 3px #000c;
+ background:none;filter:drop-shadow(0 1px #00122d) drop-shadow(0 3px #061026) drop-shadow(0 1px #6585bb88)}
+[data-badge=true] h1:before,[data-badge=true] h1:after,[data-badge=true] h1 i{
+ content:'';position:absolute;inset:0;z-index:-3;clip-path:var(--cut)}
+[data-badge=true] h1:before{
+ background:linear-gradient(122deg,#e1fbff,var(--lit) 6%,#2f4562 13%,#0b1a36 23%,#7092bd 50%,#e2faff 73%,#315b93 85%,var(--lit));
+ box-shadow:inset 0 1px #d9faff,inset 0 -3px #24437b}
+[data-badge=true] h1:after{
+ z-index:-2;inset:1.4px 2px 2.5px;
+ background:
+ linear-gradient(104deg,transparent 83%,#badfff66 83.4%,#071328 84%,#223c57 86%,#8fbcd9 86.5%,#071428 87%,transparent 87.5%),
+ linear-gradient(104deg,transparent 89%,var(--flare) 89.4%,var(--lit) 92%,#162a4e 92.7%,#5e799b 94%,#0a1e3e 94.6%),
+ linear-gradient(170deg,#fff3,transparent 33%,#568ed526 51%,#0003134a 52%,transparent 87%),
+ repeating-linear-gradient(126deg,#e2f5ff0c 0 1px,transparent 1px 4px),
+ radial-gradient(ellipse at 65% 120%,hsl(var(--tone) 97% 41%),transparent 53%),
+ linear-gradient(102deg,#0a1930 20%,hsl(var(--tone) 80% 24%),#071126 87%);
+ box-shadow:inset 0 1px #ffffff63,inset 0 -2px #021639,inset 0 -3px var(--flare),inset 4px 0 var(--lit)}
+[data-badge=true] h1 i{z-index:2;background:linear-gradient(112deg,transparent 42%,#ceefff12 47%,#d9f6ff55 50%,transparent 55%) 0 0/300% 100%}
+[data-paused=false] h1 i{animation:polish .84s cubic-bezier(.24,.65,.36,1) both}
+@keyframes polish{from{background-position:100% 0}to{background-position:0 0}}
+[data-badge=true] h1 span{font-size:1.05em;word-spacing:0;letter-spacing:.015em;filter:drop-shadow(0 1px #1d5683) drop-shadow(0 2px #000);
+ text-shadow:none;background-image:linear-gradient(#fff 7%,var(--lit) 44%,var(--flare) 61%,#f5fcff 100%)}
+[data-badge=true] .intro{gap:10px}
+#info{font-weight:580;text-shadow:0 2px 4px #000}
+#back,header .lineup,#detail,#strip button,#links,dialog{
+ background:linear-gradient(163deg,#7394bb35,transparent 36%),linear-gradient(#132749ea,#040d22ef);
+ border-radius:8px;border:1px solid #9fd6ff55;
+ box-shadow:inset 0 1px #badfff28,inset 0 -2px #0005,0 2px 4px #0006,0 7px 18px #02071a4f}
+#links,dialog{background:radial-gradient(ellipse at top left,#133361,#0a162d 48%,#030918)}
+#back,header .lineup,#detail{padding:0 15px}
+#back{font-size:14px;min-height:40px}
+#detail:before{content:'';width:16px;height:14px;border:2px solid var(--ice);border-bottom:0;border-radius:10px 10px 0 0;
+ background:linear-gradient(var(--ice),var(--ice)) left bottom/3px 7px no-repeat,linear-gradient(var(--ice),var(--ice)) right bottom/3px 7px no-repeat}
+#advance,#fallback button{
+ color:#031631;position:relative;border-radius:8px;border:1px solid #bdfbff;
+ background:linear-gradient(116deg,#efffff73,transparent 25%,#fdffff38 45%,transparent 46%),
+ linear-gradient(#b5f5ff,#72dcff 40%,#4dc3ff 68%,#80e3ff);
+ box-shadow:inset 0 1px white,inset 0 -1px #0097ff,0 1px #46b8ff,0 3px #124675,0 4px #010b17,0 7px 22px #018aff36;
+ text-shadow:0 1px #efffff7d;font-weight:800;transition:filter .2s,transform .16s}
+#strip{gap:12px}
+#strip button{border-radius:50%;border-color:#96cdfb99;box-shadow:inset 0 1px #acd6ff88,inset 0 0 0 3px #0a1b35,0 2px 0 #000,0 4px 12px #0007}
+#dial{height:34px;padding:0 10px;border-radius:4px;box-shadow:inset 0 2px 5px #000,inset 0 -1px #8aaad16e;background:#061123cc}
+#dial i{background:linear-gradient(#fff,var(--ice) 28%,#2395dc);opacity:.66}
+#dial i.locked{background:linear-gradient(#fff,var(--gold) 40%,#ee8a24)}
+#dial i.current{opacity:1;box-shadow:0 0 9px var(--flare)}
+#list button{font-weight:750;font-size:17px;letter-spacing:.025em;padding:0 12px;position:relative;justify-content:flex-start;gap:12px}
+#list button:before{content:'';height:15px;width:5px;background:linear-gradient(#d9f9ff,#1fb1ff);transform:skewX(-14deg);box-shadow:0 0 9px #008dff70}
+#list .locked:before{background:linear-gradient(#fff2cd,#f8a941);box-shadow:0 0 9px #ffb65655}
+#list span{font-weight:500;letter-spacing:0;margin-left:auto}
+dialog section{z-index:1;background:#0d2241;padding:9px 4px 8px}
+dialog::backdrop{backdrop-filter:blur(6px)}
+#list [aria-current=true]{background:linear-gradient(124deg,#1a5294a3,#1b46823d);box-shadow:inset 0 1px #3b8dba77}
+@media(hover:hover){
+ #back:hover,header .lineup:hover,#detail:hover,#strip button:hover{border-color:var(--ice);filter:brightness(1.26)}
+ #advance:hover{filter:brightness(1.12);transform:translateY(-2px)}
+}
+#advance:active,#strip button:active,#detail:active{transform:translateY(2px)}
+@media(max-width:1100px){
+ #strip{gap:6px}
+ #actions{gap:12px}
+ #detail{padding:0 10px}
+ #advance{padding:0 14px}
+ [data-badge=true] h1{font-size:clamp(26px,3.45vw,37px)}
+}
+@media(max-width:940px){
+ #detail:before{display:none}
+ #dial{padding:0 6px}
+ #advance,#detail{padding:0 10px}
+ #actions{gap:8px}
+ header .lineup{padding:0 9px}
+}
+@media(max-width:750px) and (orientation:portrait),(max-aspect-ratio:4/5){
+ [data-badge=true] h1{font-size:clamp(27px,min(8.8vw,4.45dvh),50px)}
+ [data-badge=true] .intro{gap:8px}
+ #back{min-height:37px;padding:0 10px}
+ #actions{gap:13px}
+ [data-view=duo] #detail{bottom:56px}
+ #detail:before{display:block}
+}
+@media(max-width:399px){
+ #strip{gap:4px}
+ #dial{padding:0 4px}
+ #actions{gap:7px}
+ #logo{font-size:12px}
+ #logo svg{width:17px}
+ header{gap:7px}
+ #advance{font-size:14px}
+}
+@media(max-width:345px){
+ #strip button{width:40px;min-height:40px;height:40px}
+ #dial{display:none}
+ .lineup svg{display:none}
+}
+@media(orientation:landscape) and (max-width:850px){
+ #dial,#detail:before{display:none}
+ #info{font-size:13px}
+ [data-badge=true] h1{font-size:24px}
+}
+@media(orientation:landscape) and (max-width:610px){
+ [data-badge=true] h1{font-size:20px}
+ #strip{gap:4px}
+ #info{max-width:35vw;font-size:12px}
+ #back{min-height:34px}
+}
+@media(forced-colors:active){h1,h2,h1 span{color:CanvasText!important}}
+#links #quality{display:flex;align-items:center;justify-content:space-between;gap:24px}
+#quality select{color:#c9f2ff;background:#11274a;border:1px solid #74caff69;border-radius:5px;padding:6px 7px;font:inherit}
+#links{overflow-y:auto;max-height:calc(100dvh - var(--top) - 68px);overscroll-behavior:contain}
+[data-paused=true] *,[data-paused=true] *:before,[data-paused=true] *:after{animation:none!important;transition:none!important}
+#quality select{
+ appearance:none;cursor:pointer;padding-right:26px;
+ background:linear-gradient(45deg,transparent 47%,#96e2ff 50% 67%,transparent 70%) right 13px center/6px 6px no-repeat,
+ linear-gradient(-45deg,transparent 47%,#96e2ff 50% 67%,transparent 70%) right 9px center/6px 6px no-repeat,#11274a}

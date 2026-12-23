@@ -306,9 +306,8 @@ async function boot() {
   let stepAt = -1e9;
   let wheelSum = 0;
   let wheelAt = 0;
-  function step(dir) {
-    const now = performance.now();
-    if (now - stepAt < 900) return false; // let the glide get most of the way before the next step
+  function step(dir, now = performance.now()) {
+    if (now - stepAt < 750) return false; // let the glide get most of the way before the next step
     const i = STOPS.indexOf(cam.open);
     const j = Math.min(STOPS.length - 1, Math.max(0, (i < 0 ? 0 : i) + dir));
     if (j === i) return false;
@@ -325,16 +324,19 @@ async function boot() {
   }
   // One wheel gesture = one step. A trackpad flick or a free-spinning wheel keeps sending events for a
   // second or more (and can end with a few in the other direction); without this the room skipped past
-  // the first desk or bounced off it. The gesture ends when the wheel has been quiet for 220 ms.
+  // the first desk or bounced off it. Measure from hardware event times to avoid
+  // treating render-thread delays as pauses. Allow a longer tail for small deltas.
   let gestureStepped = false;
   addEventListener('wheel', (e) => {
     if (e.ctrlKey || briefCanScroll(e.target, Math.sign(e.deltaY))) return;
-    const now = performance.now();
-    if (now - wheelAt > 220) { wheelSum = 0; gestureStepped = false; } // a new gesture
+    const now = e.timeStamp || performance.now();
+    const delta = e.deltaMode === 1 ? e.deltaY * 32 : e.deltaY;
+    const quiet = Math.abs(delta) < 80 ? 410 : 220;
+    if (now - wheelAt > quiet) { wheelSum = 0; gestureStepped = false; }
     wheelAt = now;
     if (gestureStepped) return;
-    wheelSum += e.deltaMode === 1 ? e.deltaY * 32 : e.deltaY;
-    if (Math.abs(wheelSum) >= 40) { step(Math.sign(wheelSum)); gestureStepped = true; wheelSum = 0; }
+    wheelSum += delta;
+    if (Math.abs(wheelSum) >= 40) { step(Math.sign(wheelSum), now); gestureStepped = true; wheelSum = 0; }
   }, { passive: true });
   addEventListener('keydown', (e) => {
     if (e.altKey || e.ctrlKey || e.metaKey) return;

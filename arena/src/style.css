@@ -556,3 +556,14 @@ html.portal-go .portal-line { animation: portal-line 1.5s 0.2s cubic-bezier(0.4,
   html.portal-go .portal, html.portal-go .portal::after, html.portal-go .portal-card { animation-duration: 0.42s; }
   html.portal-go .portal-line { animation: none; transform: none; }
 }
+
+/* Carry the machined blue edge through the walkout and production booth. */
+.btn.primary .seam-glass, .btn.hot .seam-glass, .cc-desks .seam-glass, .cc-brief-actions .seam-glass {
+  background:
+    linear-gradient(157deg,#bdedff38,transparent 40%,#549cff0d 61%,#040a1b35 62%),
+    radial-gradient(ellipse at 70% 120%,#126cd7b8,transparent 72%),
+    linear-gradient(#233f6aeb,#09152cf5);
+  box-shadow:inset 0 1px #b6dbffb0,inset 0 0 0 1px #92d7ff4a,inset 0 -3px #050a1d,0 3px 0 #010718bd,0 7px 24px #01061980;
+}
+.btn.hot, .btn.primary, .cc-desks .btn, .cc-brief-actions .btn {text-shadow:0 2px 5px #0009}
+.cc-desks .btn, .cc-brief-actions .btn {background:linear-gradient(165deg,#427ac345,#05142763 44%,#162a496b);border-radius:14px;box-shadow:inset 0 1px #bfdfff32}
